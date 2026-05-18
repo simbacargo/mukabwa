@@ -1,0 +1,11 @@
+{% load humanize %}
+<tr class="htmx-added hover:bg-gray-50">
+  <td class="px-4 py-3 font-medium">{{ item.get_product_type_display }}</td>
+  <td class="px-4 py-3 text-gray-600">{{ item.description|default:"—" }}</td>
+  <td class="px-4 py-3 text-right">{{ item.quantity }} {{ item.unit }}</td>
+  <td class="px-4 py-3 text-right font-mono">{{ item.unit_price_tzs|intcomma }}</td>
+  <td class="px-4 py-3 text-right font-bold font-mono">{{ item.line_total_tzs|intcomma }}</td>
+  <td class="px-4 py-3 text-gray-500 text-xs">
+    {% if item.animal %}<a href="{% url 'livestock:animal_detail' pk=item.animal.pk %}" class="text-blue-600 hover:underline">{{ item.animal.tag_number }}</a>{% else %}—{% endif %}
+  </td>
+</tr>

@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% load humanize %}
+
+{% block title %}Remittances{% endblock %}
+{% block page_title %}Remittances{% endblock %}
+
+{% block header_actions %}
+<a href="{% url 'staff:remittance_create' %}" class="bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium px-4 py-2 rounded-lg transition-colors">+ Record Remittance</a>
+{% endblock %}
+
+{% block content %}
+<div class="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
+  <div class="overflow-x-auto">
+    <table class="min-w-full text-sm">
+      <thead class="bg-gray-200 text-gray-800 uppercase text-xs font-semibold">
+        <tr>
+          <th class="px-4 py-3 text-left">Date</th>
+          <th class="px-4 py-3 text-left">Type</th>
+          <th class="px-4 py-3 text-left">Recipient</th>
+          <th class="px-4 py-3 text-left">Staff</th>
+          <th class="px-4 py-3 text-right">Amount (TZS)</th>
+          <th class="px-4 py-3 text-left">Method</th>
+          <th class="px-4 py-3 text-left">Purpose</th>
+          <th class="px-4 py-3 text-left">Ref</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-gray-100">
+        {% for r in remittances %}
+        <tr class="hover:bg-gray-50">
+          <td class="px-4 py-3 text-gray-500">{{ r.remittance_date|date:"d/m/Y" }}</td>
+          <td class="px-4 py-3">
+            <span class="inline-flex px-2 py-0.5 rounded-full text-xs font-medium bg-purple-100 text-purple-800">{{ r.get_remittance_type_display }}</span>
+          </td>
+          <td class="px-4 py-3 font-medium text-gray-800">{{ r.recipient_name }}</td>
+          <td class="px-4 py-3 text-gray-500">
+            {% if r.staff %}<a href="{% url 'staff:staff_detail' pk=r.staff.pk %}" class="text-blue-600 hover:underline">{{ r.staff.full_name }}</a>{% else %}—{% endif %}
+          </td>
+          <td class="px-4 py-3 text-right font-mono font-bold">{{ r.amount_tzs|intcomma }}</td>
+          <td class="px-4 py-3 text-gray-500 text-xs">{{ r.get_payment_method_display }}</td>
+          <td class="px-4 py-3 text-gray-600">{{ r.purpose }}</td>
+          <td class="px-4 py-3 text-gray-500 text-xs">{{ r.reference|default:"—" }}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="8" class="px-4 py-8 text-center text-gray-400">No remittances recorded.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% if is_paginated %}
+  <div class="px-4 py-3 border-t border-gray-100 flex gap-2 text-sm">
+    {% if page_obj.has_previous %}<a href="?page={{ page_obj.previous_page_number }}" class="text-blue-600 hover:underline">Previous</a>{% endif %}
+    <span class="text-gray-500">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+    {% if page_obj.has_next %}<a href="?page={{ page_obj.next_page_number }}" class="text-blue-600 hover:underline">Next</a>{% endif %}
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

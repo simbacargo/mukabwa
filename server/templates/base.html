@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en" class="h-full bg-slate-50">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{% block title %}Farm Management{% endblock %} | Mukabwa Farm</title>
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            farm: { green: '#15803d', brown: '#92400e', cream: '#fef9c3', orange: '#ea580c' }
+          }
+        }
+      }
+    }
+  </script>
+
+  <script src="https://unpkg.com/htmx.org@2.0.4" defer></script>
+  <script src="https://unpkg.com/alpinejs@3.x.x/dist/cdn.min.js" defer></script>
+
+  <style>
+    .htmx-indicator { opacity: 0; transition: opacity 200ms ease-in; }
+    .htmx-request .htmx-indicator, .htmx-request.htmx-indicator { opacity: 1; }
+    .htmx-added { animation: fadeIn 0.25s ease-out; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+
+    /* Custom scrollbar for sidebar */
+    .sidebar-nav::-webkit-scrollbar { width: 4px; }
+    .sidebar-nav::-webkit-scrollbar-track { background: transparent; }
+    .sidebar-nav::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.15); border-radius: 2px; }
+
+    /* Smooth page transitions */
+    main { animation: pageIn 0.2s ease-out; }
+    @keyframes pageIn { from { opacity: 0.6; } to { opacity: 1; } }
+
+    /* Better input focus */
+    input:focus, select:focus, textarea:focus { outline: none; }
+  </style>
+
+  {% block extra_head %}{% endblock %}
+</head>
+
+<body class="h-full font-sans antialiased"
+      hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'
+      hx-boost="false">
+
+  {% if user.is_authenticated %}
+  <div class="flex h-full" x-data="{ sidebarOpen: window.innerWidth >= 1024 }">
+
+    <!-- ── SIDEBAR ─────────────────────────────────────────────── -->
+    <aside class="fixed inset-y-0 left-0 z-40 flex flex-col w-64
+                  bg-gradient-to-b from-green-900 via-green-900 to-green-950
+                  shadow-2xl transform transition-transform duration-300 ease-in-out"
+           :class="sidebarOpen ? 'translate-x-0' : '-translate-x-full'">
+
+      <!-- Logo -->
+      <div class="flex items-center gap-3 px-5 py-5 border-b border-white/10">
+        <div class="w-10 h-10 rounded-xl bg-green-600 shadow-inner flex items-center justify-center text-xl flex-shrink-0">🌾</div>
+        <div>
+          <p class="font-bold text-white text-base leading-tight">Mukabwa Farm</p>
+          <p class="text-green-300 text-xs tracking-wide">Management System</p>
+        </div>
+      </div>
+
+      <!-- Nav -->
+      <nav class="sidebar-nav flex-1 overflow-y-auto px-3 py-4 space-y-0.5">
+        {% url 'dashboard:dashboard' as dash_url %}
+        {% url 'livestock:animal_list' as ls_url %}
+        {% url 'production:milk_log' as milk_url %}
+        {% url 'production:egg_log' as egg_url %}
+        {% url 'feed:stock_list' as feed_url %}
+        {% url 'staff:staff_list' as staff_url %}
+        {% url 'sales:sale_list' as sales_url %}
+        {% url 'expenses:expense_list' as exp_url %}
+        {% url 'vegetables:crop_list' as veg_url %}
+        {% url 'veterinary:visit_list' as vet_url %}
+
+        <a href="{{ dash_url }}"
+           class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all duration-150
+                  {% if request.path == dash_url %}bg-white/20 text-white shadow-sm{% else %}text-green-200 hover:bg-white/10 hover:text-white{% endif %}">
+          <span class="w-5 text-center">📊</span> Dashboard
+        </a>
+
+        <!-- Section: Livestock -->
+        <div class="flex items-center gap-2 px-2 pt-4 pb-1">
+          <div class="h-px flex-1 bg-white/10"></div>
+          <span class="text-[10px] font-bold text-green-400 uppercase tracking-widest">Livestock</span>
+          <div class="h-px flex-1 bg-white/10"></div>
+        </div>
+
+        <a href="{{ ls_url }}"
+           class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all duration-150
+                  {% if request.path|slice:':11' == '/livestock/' %}bg-white/20 text-white shadow-sm{% else %}text-green-200 hover:bg-white/10 hover:text-white{% endif %}">
+          <span class="w-5 text-center">🐄</span> Animals
+        </a>
+        <a href="{{ milk_url }}"
+           class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all duration-150
+                  {% if request.path == milk_url %}bg-white/20 text-white shadow-sm{% else %}text-green-200 hover:bg-white/10 hover:text-white{% endif %}">
+          <span class="w-5 text-center">🥛</span> Milk Log
+        </a>
+        <a href="{{ egg_url }}"
+           class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all duration-150
+                  {% if request.path == egg_url %}bg-white/20 text-white shadow-sm{% else %}text-green-200 hover:bg-white/10 hover:text-white{% endif %}">
+          <span class="w-5 text-center">🥚</span> Egg Log
+        </a>
+        <a href="{{ vet_url }}"
+           class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all duration-150
+                  {% if request.path|slice:':13' == '/veterinary/' %}bg-white/20 text-white shadow-sm{% else %}text-green-200 hover:bg-white/10 hover:text-white{% endif %}">
+          <span class="w-5 text-center">🏥</span> Vet Visits
+        </a>
+
+        <!-- Section: Operations -->
+        <div class="flex items-center gap-2 px-2 pt-4 pb-1">
+          <div class="h-px flex-1 bg-white/10"></div>
+          <span class="text-[10px] font-bold text-green-400 uppercase tracking-widest">Operations</span>
+          <div class="h-px flex-1 bg-white/10"></div>
+        </div>
+
+        <a href="{{ feed_url }}"
+           class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all duration-150
+                  {% if request.path|slice:':6' == '/feed/' %}bg-white/20 text-white shadow-sm{% else %}text-green-200 hover:bg-white/10 hover:text-white{% endif %}">
+          <span class="w-5 text-center">🌽</span> Feed
+        </a>
+        <a href="{{ veg_url }}"
+           class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all duration-150
+                  {% if request.path|slice:':12' == '/vegetables/' %}bg-white/20 text-white shadow-sm{% else %}text-green-200 hover:bg-white/10 hover:text-white{% endif %}">
+          <span class="w-5 text-center">🥬</span> Vegetables
+        </a>
+
+        <!-- Section: Finance & Staff -->
+        <div class="flex items-center gap-2 px-2 pt-4 pb-1">
+          <div class="h-px flex-1 bg-white/10"></div>
+          <span class="text-[10px] font-bold text-green-400 uppercase tracking-widest">Finance & Staff</span>
+          <div class="h-px flex-1 bg-white/10"></div>
+        </div>
+
+        <a href="{{ sales_url }}"
+           class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all duration-150
+                  {% if request.path|slice:':7' == '/sales/' %}bg-white/20 text-white shadow-sm{% else %}text-green-200 hover:bg-white/10 hover:text-white{% endif %}">
+          <span class="w-5 text-center">💰</span> Sales
+        </a>
+        <a href="{{ exp_url }}"
+           class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all duration-150
+                  {% if request.path|slice:':10' == '/expenses/' %}bg-white/20 text-white shadow-sm{% else %}text-green-200 hover:bg-white/10 hover:text-white{% endif %}">
+          <span class="w-5 text-center">📑</span> Expenses
+        </a>
+        <a href="{{ staff_url }}"
+           class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all duration-150
+                  {% if request.path|slice:':7' == '/staff/' %}bg-white/20 text-white shadow-sm{% else %}text-green-200 hover:bg-white/10 hover:text-white{% endif %}">
+          <span class="w-5 text-center">👨‍🌾</span> Staff
+        </a>
+      </nav>
+
+      <!-- User footer -->
+      <div class="border-t border-white/10 px-4 py-3 flex items-center gap-3">
+        <div class="w-8 h-8 rounded-full bg-green-600 border border-green-500 flex items-center justify-center text-white font-bold text-sm flex-shrink-0">
+          {{ user.get_full_name|default:user.username|first|upper }}
+        </div>
+        <div class="min-w-0 flex-1">
+          <p class="text-green-100 text-xs font-semibold truncate">{{ user.get_full_name|default:user.username }}</p>
+          <a href="{% url 'logout' %}" class="text-green-400 hover:text-white text-xs transition-colors">Sign out</a>
+        </div>
+        <span class="text-green-600 text-xs">{% now "d/m" %}</span>
+      </div>
+    </aside>
+
+    <!-- ── MAIN ──────────────────────────────────────────────────── -->
+    <div class="flex-1 flex flex-col min-h-full" :class="sidebarOpen ? 'lg:ml-64' : ''">
+
+      <!-- Top bar -->
+      <header class="sticky top-0 z-30 flex items-center gap-4 bg-white/90 backdrop-blur border-b border-gray-200 px-4 py-3 shadow-sm">
+        <button @click="sidebarOpen = !sidebarOpen"
+                class="p-2 rounded-lg text-gray-500 hover:bg-gray-100 transition-colors">
+          <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/>
+          </svg>
+        </button>
+
+        <h1 class="flex-1 text-base font-semibold text-gray-800 truncate">{% block page_title %}{% endblock %}</h1>
+
+        <!-- HTMX loading indicator -->
+        <span class="htmx-indicator flex items-center gap-1.5 text-xs text-green-700 font-medium">
+          <svg class="animate-spin h-3.5 w-3.5" fill="none" viewBox="0 0 24 24">
+            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/>
+            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"/>
+          </svg>
+          Saving…
+        </span>
+
+        {% block header_actions %}{% endblock %}
+      </header>
+
+      <!-- Flash messages -->
+      {% if messages %}
+      <div id="messages" class="px-4 sm:px-6 pt-4 space-y-2">
+        {% for message in messages %}
+        <div class="flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium shadow-sm
+                    {% if message.tags == 'success' %}bg-green-50 text-green-800 border border-green-200
+                    {% elif message.tags == 'error' %}bg-red-50 text-red-800 border border-red-200
+                    {% elif message.tags == 'warning' %}bg-amber-50 text-amber-800 border border-amber-200
+                    {% else %}bg-blue-50 text-blue-800 border border-blue-200{% endif %}"
+             x-data x-init="setTimeout(() => $el.remove(), 5000)">
+          <span class="flex-1">{{ message }}</span>
+          <button @click="$el.remove()" class="text-current opacity-40 hover:opacity-80 transition-opacity text-lg leading-none">&times;</button>
+        </div>
+        {% endfor %}
+      </div>
+      {% endif %}
+
+      <!-- Page content -->
+      <main id="main-content" class="flex-1 px-4 sm:px-6 py-6">
+        {% block content %}{% endblock %}
+      </main>
+
+      <footer class="text-center text-xs text-gray-400 py-3 border-t border-gray-100">
+        Mukabwa Farm &mdash; All prices in TZS
+      </footer>
+    </div>
+
+    <!-- Mobile overlay -->
+    <div class="fixed inset-0 z-30 bg-black/60 backdrop-blur-sm lg:hidden"
+         x-show="sidebarOpen"
+         @click="sidebarOpen = false"
+         x-transition:enter="transition-opacity duration-200"
+         x-transition:enter-start="opacity-0"
+         x-transition:enter-end="opacity-100"
+         x-transition:leave="transition-opacity duration-200"
+         x-transition:leave-start="opacity-100"
+         x-transition:leave-end="opacity-0"
+         style="display:none">
+    </div>
+  </div>
+
+  {% else %}
+  <!-- Auth layout -->
+  <div class="min-h-full bg-gradient-to-br from-green-900 to-green-800 flex items-center justify-center py-12 px-4">
+    {% block auth_content %}{% endblock %}
+  </div>
+  {% endif %}
+
+</body>
+</html>

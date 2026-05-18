@@ -1,0 +1,312 @@
+{% extends "base.html" %}
+{% load humanize %}
+
+{% block title %}{{ animal }}{% endblock %}
+{% block page_title %}{{ animal }}{% endblock %}
+
+{% block header_actions %}
+<a href="{% url 'livestock:animal_edit' pk=animal.pk %}"
+   class="bg-gray-700 hover:bg-gray-800 text-white text-sm font-medium px-4 py-2 rounded-lg transition-colors">
+  Edit
+</a>
+{% endblock %}
+
+{% block content %}
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+
+  <!-- Identity card -->
+  <div class="lg:col-span-1 space-y-4">
+    <div class="bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
+      {% if animal.photo %}
+      <div class="mb-5">
+        <img src="{{ animal.photo.url }}" alt="{{ animal.tag_number }}"
+             class="w-full h-52 object-cover rounded-xl border border-gray-100">
+      </div>
+      {% endif %}
+
+      <div class="flex items-center gap-3 mb-5">
+        {% if not animal.photo %}
+        <div class="w-14 h-14 rounded-2xl bg-green-100 flex items-center justify-center text-3xl flex-shrink-0">
+          {% if animal.animal_type == 'COW' %}🐄
+          {% elif animal.animal_type == 'PIG' %}🐷
+          {% elif animal.animal_type == 'GOAT' %}🐐
+          {% elif animal.animal_type == 'CHICKEN' %}🐔
+          {% elif animal.animal_type == 'DUCK' %}🦆
+          {% endif %}
+        </div>
+        {% endif %}
+        <div>
+          <h2 class="text-xl font-bold text-gray-900">{{ animal.tag_number }}</h2>
+          {% if animal.name %}
+          <p class="text-gray-500">{{ animal.name }}</p>
+          {% endif %}
+        </div>
+      </div>
+
+      <dl class="space-y-3 text-sm">
+        <div class="flex justify-between">
+          <dt class="text-gray-500">Type</dt>
+          <dd class="font-medium text-gray-800">{{ animal.get_animal_type_display }}</dd>
+        </div>
+        <div class="flex justify-between">
+          <dt class="text-gray-500">Gender</dt>
+          <dd class="font-medium text-gray-800">{{ animal.get_gender_display|default:"—" }}</dd>
+        </div>
+        <div class="flex justify-between">
+          <dt class="text-gray-500">Breed</dt>
+          <dd class="font-medium text-gray-800">{{ animal.breed|default:"—" }}</dd>
+        </div>
+        <div class="flex justify-between">
+          <dt class="text-gray-500">Status</dt>
+          <dd>
+            <span class="inline-flex px-2 py-0.5 rounded-full text-xs font-medium
+                         {% if animal.status == 'ALIVE' %}bg-green-100 text-green-800
+                         {% elif animal.status == 'DEAD' %}bg-red-100 text-red-800
+                         {% else %}bg-blue-100 text-blue-800{% endif %}">
+              {{ animal.get_status_display }}
+            </span>
+          </dd>
+        </div>
+        <div class="flex justify-between">
+          <dt class="text-gray-500">Date of Birth</dt>
+          <dd class="font-medium text-gray-800">{{ animal.date_of_birth|date:"d/m/Y"|default:"—" }}</dd>
+        </div>
+        <div class="flex justify-between">
+          <dt class="text-gray-500">Age</dt>
+          <dd class="font-medium text-gray-800">{{ animal.age_display }}</dd>
+        </div>
+        {% if animal.date_of_purchase %}
+        <div class="flex justify-between">
+          <dt class="text-gray-500">Purchased</dt>
+          <dd class="font-medium text-gray-800">{{ animal.date_of_purchase|date:"d/m/Y" }}</dd>
+        </div>
+        <div class="flex justify-between">
+          <dt class="text-gray-500">Purchase Price</dt>
+          <dd class="font-medium text-gray-800">TZS {{ animal.purchase_price|intcomma }}</dd>
+        </div>
+        {% endif %}
+        <div class="flex justify-between">
+          <dt class="text-gray-500">Location</dt>
+          <dd class="font-medium text-gray-800">{{ animal.location|default:"—" }}</dd>
+        </div>
+        {% if animal.weight_kg %}
+        <div class="flex justify-between">
+          <dt class="text-gray-500">Weight</dt>
+          <dd class="font-medium text-gray-800">{{ animal.weight_kg }} kg</dd>
+        </div>
+        {% endif %}
+      </dl>
+
+      <!-- Lineage -->
+      {% if animal.dam or animal.sire %}
+      <div class="mt-5 pt-4 border-t border-gray-100">
+        <p class="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-3">Lineage</p>
+        {% if animal.dam %}
+        <div class="flex justify-between text-sm mb-1">
+          <span class="text-gray-500">Dam (Mother)</span>
+          <a href="{% url 'livestock:animal_detail' pk=animal.dam.pk %}"
+             class="font-medium text-green-700 hover:underline">
+            {{ animal.dam.tag_number }}{% if animal.dam.name %} – {{ animal.dam.name }}{% endif %}
+          </a>
+        </div>
+        {% endif %}
+        {% if animal.sire %}
+        <div class="flex justify-between text-sm">
+          <span class="text-gray-500">Sire (Father)</span>
+          <a href="{% url 'livestock:animal_detail' pk=animal.sire.pk %}"
+             class="font-medium text-green-700 hover:underline">
+            {{ animal.sire.tag_number }}{% if animal.sire.name %} – {{ animal.sire.name }}{% endif %}
+          </a>
+        </div>
+        {% endif %}
+      </div>
+      {% endif %}
+    </div>
+
+    <!-- Ear-tag alert -->
+    {% if animal.ear_tag_due_date %}
+    <div class="rounded-2xl border-2 p-4 text-sm
+                {% if animal.needs_ear_tagging %}border-red-400 bg-red-50
+                {% elif animal.ear_tag_overdue %}border-orange-400 bg-orange-50
+                {% else %}border-blue-200 bg-blue-50{% endif %}">
+      <p class="font-semibold
+                {% if animal.needs_ear_tagging %}text-red-800
+                {% elif animal.ear_tag_overdue %}text-orange-800
+                {% else %}text-blue-800{% endif %}">
+        🏷️ 21-Day Ear-Tag
+      </p>
+      <p class="mt-1 {% if animal.needs_ear_tagging %}text-red-700{% elif animal.ear_tag_overdue %}text-orange-700{% else %}text-blue-700{% endif %}">
+        Due: {{ animal.ear_tag_due_date|date:"d/m/Y" }}
+        {% if animal.needs_ear_tagging %}<strong>(TODAY)</strong>
+        {% elif animal.ear_tag_overdue %}<strong>(OVERDUE)</strong>
+        {% elif animal.ear_tag_days_remaining > 0 %}(in {{ animal.ear_tag_days_remaining }} days)
+        {% endif %}
+      </p>
+    </div>
+    {% endif %}
+
+    <!-- Quick links -->
+    <div class="bg-white rounded-2xl border border-gray-100 shadow-sm p-4 space-y-2">
+      <a href="{% url 'livestock:vaccination_create' animal_pk=animal.pk %}"
+         class="flex items-center gap-2 text-sm text-green-700 hover:text-green-900 font-medium py-1">
+        💉 Record Vaccination
+      </a>
+      <a href="{% url 'livestock:medication_create' animal_pk=animal.pk %}"
+         class="flex items-center gap-2 text-sm text-blue-700 hover:text-blue-900 font-medium py-1">
+        💊 Record Medication
+      </a>
+    </div>
+  </div>
+
+  <!-- Right column: history tabs -->
+  <div class="lg:col-span-2 space-y-6">
+
+    <!-- Milk production (cows only) -->
+    {% if milk_records %}
+    <div class="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
+      <div class="flex items-center justify-between px-5 py-4 border-b border-gray-100">
+        <h3 class="font-semibold text-gray-800">🥛 Milk Production</h3>
+        <span class="text-sm font-bold text-blue-700">
+          Month total: {{ total_milk_30d|floatformat:1 }} L
+        </span>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="min-w-full text-sm">
+          <thead class="bg-gray-50 text-xs text-gray-500 uppercase">
+            <tr>
+              <th class="px-4 py-2 text-left">Date</th>
+              <th class="px-4 py-2 text-left">Session</th>
+              <th class="px-4 py-2 text-right">Litres</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-gray-100">
+            {% for rec in milk_records %}
+            <tr>
+              <td class="px-4 py-2">{{ rec.date|date:"d/m/Y" }}</td>
+              <td class="px-4 py-2">{{ rec.get_session_display }}</td>
+              <td class="px-4 py-2 text-right font-medium text-blue-700">{{ rec.liters|floatformat:2 }} L</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+    {% endif %}
+
+    <!-- Lifecycle events -->
+    <div class="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
+      <div class="px-5 py-4 border-b border-gray-100">
+        <h3 class="font-semibold text-gray-800">📋 Lifecycle History</h3>
+      </div>
+      {% if lifecycle_events %}
+      <div class="divide-y divide-gray-100">
+        {% for event in lifecycle_events %}
+        <div class="px-5 py-3 flex items-start justify-between gap-4 text-sm">
+          <div>
+            <span class="font-medium text-gray-800">{{ event.get_event_type_display }}</span>
+            {% if event.cause_of_death %}
+            <span class="text-red-600 ml-2">— {{ event.cause_of_death }}</span>
+            {% endif %}
+            {% if event.buyer_name %}
+            <span class="text-gray-500 ml-2">→ {{ event.buyer_name }}</span>
+            {% endif %}
+            {% if event.notes %}
+            <p class="text-gray-500 text-xs mt-0.5">{{ event.notes }}</p>
+            {% endif %}
+          </div>
+          <div class="text-right shrink-0">
+            <p class="text-gray-500">{{ event.event_date|date:"d/m/Y" }}</p>
+            {% if event.amount_tzs %}
+            <p class="font-medium text-green-700">TZS {{ event.amount_tzs|intcomma }}</p>
+            {% endif %}
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+      {% else %}
+      <p class="px-5 py-6 text-gray-400 text-sm">No lifecycle events recorded.</p>
+      {% endif %}
+    </div>
+
+    <!-- Vaccinations -->
+    <div class="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
+      <div class="flex items-center justify-between px-5 py-4 border-b border-gray-100">
+        <h3 class="font-semibold text-gray-800">💉 Vaccinations</h3>
+        <a href="{% url 'livestock:vaccination_create' animal_pk=animal.pk %}"
+           class="text-xs text-green-700 hover:underline">+ Add</a>
+      </div>
+      {% if vaccinations %}
+      <div class="overflow-x-auto">
+        <table class="min-w-full text-sm">
+          <thead class="bg-gray-50 text-xs text-gray-500 uppercase">
+            <tr>
+              <th class="px-4 py-2 text-left">Vaccine</th>
+              <th class="px-4 py-2 text-left">Date</th>
+              <th class="px-4 py-2 text-left">Dose</th>
+              <th class="px-4 py-2 text-left">Next Due</th>
+              <th class="px-4 py-2 text-right">Cost (TZS)</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-gray-100">
+            {% for v in vaccinations %}
+            <tr>
+              <td class="px-4 py-2 font-medium">{{ v.vaccine_name }}</td>
+              <td class="px-4 py-2">{{ v.date_administered|date:"d/m/Y" }}</td>
+              <td class="px-4 py-2 text-gray-500">{{ v.dose|default:"—" }}</td>
+              <td class="px-4 py-2 text-gray-500">{{ v.next_due_date|date:"d/m/Y"|default:"—" }}</td>
+              <td class="px-4 py-2 text-right">{{ v.cost_tzs|intcomma }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <p class="px-5 py-4 text-gray-400 text-sm">No vaccinations recorded.</p>
+      {% endif %}
+    </div>
+
+    <!-- Medications -->
+    <div class="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
+      <div class="flex items-center justify-between px-5 py-4 border-b border-gray-100">
+        <h3 class="font-semibold text-gray-800">💊 Medications</h3>
+        <a href="{% url 'livestock:medication_create' animal_pk=animal.pk %}"
+           class="text-xs text-green-700 hover:underline">+ Add</a>
+      </div>
+      {% if medications %}
+      <div class="overflow-x-auto">
+        <table class="min-w-full text-sm">
+          <thead class="bg-gray-50 text-xs text-gray-500 uppercase">
+            <tr>
+              <th class="px-4 py-2 text-left">Medication</th>
+              <th class="px-4 py-2 text-left">Date</th>
+              <th class="px-4 py-2 text-left">Condition</th>
+              <th class="px-4 py-2 text-left">Dosage</th>
+              <th class="px-4 py-2 text-right">Cost (TZS)</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-gray-100">
+            {% for m in medications %}
+            <tr class="{% if m.in_withdrawal %}bg-yellow-50{% endif %}">
+              <td class="px-4 py-2 font-medium">
+                {{ m.medication_name }}
+                {% if m.in_withdrawal %}
+                <span class="ml-1 text-xs bg-yellow-200 text-yellow-800 px-1.5 py-0.5 rounded">Withdrawal</span>
+                {% endif %}
+              </td>
+              <td class="px-4 py-2">{{ m.date_administered|date:"d/m/Y" }}</td>
+              <td class="px-4 py-2 text-gray-500">{{ m.condition_treated|default:"—" }}</td>
+              <td class="px-4 py-2 text-gray-500">{{ m.dosage|default:"—" }}</td>
+              <td class="px-4 py-2 text-right">{{ m.cost_tzs|intcomma }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <p class="px-5 py-4 text-gray-400 text-sm">No medications recorded.</p>
+      {% endif %}
+    </div>
+
+  </div>
+</div>
+{% endblock %}

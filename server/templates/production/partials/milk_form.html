@@ -1,0 +1,62 @@
+{% load widget_tweaks %}
+<!--
+  This partial is used both on the milk_log page AND as the HTMX response
+  when form validation fails (returned with HTTP 422).
+-->
+<form hx-post="{% url 'production:htmx_log_milk' %}"
+      hx-target="#milk-table-body"
+      hx-swap="afterbegin"
+      hx-on::after-request="if(event.detail.successful){ this.reset(); document.getElementById('milk-empty-state')?.remove(); }"
+      class="space-y-4"
+      id="milk-entry-form">
+  {% csrf_token %}
+
+  <div>
+    <label class="block text-xs font-medium text-gray-600 mb-1">Cow *</label>
+    {% render_field form.cow class="w-full border border-gray-200 rounded-lg px-3 py-2.5 text-sm focus:ring-2 focus:ring-green-400 outline-none" %}
+    {% if form.cow.errors %}
+    <p class="mt-1 text-xs text-red-600">{{ form.cow.errors|join:", " }}</p>
+    {% endif %}
+  </div>
+
+  <div class="grid grid-cols-2 gap-3">
+    <div>
+      <label class="block text-xs font-medium text-gray-600 mb-1">Date *</label>
+      {% render_field form.date class="w-full border border-gray-200 rounded-lg px-3 py-2.5 text-sm focus:ring-2 focus:ring-green-400 outline-none" %}
+    </div>
+    <div>
+      <label class="block text-xs font-medium text-gray-600 mb-1">Session *</label>
+      {% render_field form.session class="w-full border border-gray-200 rounded-lg px-3 py-2.5 text-sm focus:ring-2 focus:ring-green-400 outline-none" %}
+    </div>
+  </div>
+
+  <div>
+    <label class="block text-xs font-medium text-gray-600 mb-1">Litres *</label>
+    {% render_field form.liters class="w-full border border-gray-200 rounded-lg px-3 py-2.5 text-sm focus:ring-2 focus:ring-green-400 outline-none" placeholder="e.g. 8.5" %}
+    {% if form.liters.errors %}
+    <p class="mt-1 text-xs text-red-600">{{ form.liters.errors|join:", " }}</p>
+    {% endif %}
+  </div>
+
+  <div>
+    <label class="block text-xs font-medium text-gray-600 mb-1">Notes</label>
+    {% render_field form.notes class="w-full border border-gray-200 rounded-lg px-3 py-2.5 text-sm focus:ring-2 focus:ring-green-400 outline-none" placeholder="Optional" %}
+  </div>
+
+  {% if form.non_field_errors %}
+  <div class="p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-xs">
+    {{ form.non_field_errors|join:", " }}
+  </div>
+  {% endif %}
+
+  <button type="submit"
+          class="w-full bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white font-semibold py-3 rounded-xl text-sm transition-colors flex items-center justify-center gap-2">
+    <span class="htmx-indicator">
+      <svg class="animate-spin h-4 w-4" fill="none" viewBox="0 0 24 24">
+        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/>
+        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"/>
+      </svg>
+    </span>
+    Save Milk Record
+  </button>
+</form>

@@ -1,0 +1,118 @@
+{% extends "base.html" %}
+{% load humanize %}
+
+{% block title %}Milk Log{% endblock %}
+{% block page_title %}🥛 Daily Milk Log{% endblock %}
+
+{% block header_actions %}
+<a href="?date={{ log_date|date:'Y-m-d'|add:'-1' }}" class="text-sm text-gray-500 hover:text-gray-800 px-2">&larr; Prev</a>
+<a href="?date={{ log_date|date:'Y-m-d'|add:'+1' }}" class="text-sm text-gray-500 hover:text-gray-800 px-2">Next &rarr;</a>
+{% endblock %}
+
+{% block content %}
+
+<!-- Date picker -->
+<div class="flex items-center gap-4 mb-6">
+  <form id="milk-date-form" method="get" class="flex items-center gap-2">
+    <label class="text-sm font-medium text-gray-600">Date:</label>
+    <input type="date" name="date" value="{{ log_date|date:'Y-m-d' }}"
+           hx-get="{% url 'production:milk_log' %}"
+           hx-include="#milk-date-form"
+           hx-target="#main-content"
+           hx-select="#main-content"
+           hx-push-url="true"
+           class="border border-gray-200 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-green-400 outline-none">
+  </form>
+  <div id="daily-total-banner"
+       hx-get="{% url 'production:htmx_milk_daily_total' %}?date={{ log_date|date:'Y-m-d' }}"
+       hx-trigger="milkRecordAdded from:body"
+       hx-swap="innerHTML"
+       class="ml-auto">
+    {% include "production/partials/milk_daily_total.html" %}
+  </div>
+</div>
+
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+
+  <!-- FORM -->
+  <div class="lg:col-span-1">
+    <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+      <div class="px-5 py-4 border-b border-gray-100 bg-blue-50">
+        <h2 class="font-semibold text-blue-900">Add Milk Record</h2>
+        <p class="text-xs text-blue-600 mt-0.5">Records are per cow per session</p>
+      </div>
+      <div class="p-5" id="milk-form-panel">
+        {% include "production/partials/milk_form.html" %}
+      </div>
+    </div>
+
+    <!-- Stats box -->
+    <div class="mt-4 bg-white rounded-2xl shadow-sm border border-gray-100 p-5 space-y-3">
+      <h3 class="text-sm font-semibold text-gray-700">Today's Stats</h3>
+      <div class="flex justify-between text-sm">
+        <span class="text-gray-500">Total Milk</span>
+        <span class="font-bold text-blue-700">{{ daily_total|floatformat:2 }} L</span>
+      </div>
+      <div class="flex justify-between text-sm">
+        <span class="text-gray-500">Lactating Cows</span>
+        <span class="font-bold">{{ lactating_cows }}</span>
+      </div>
+      <div class="flex justify-between text-sm">
+        <span class="text-gray-500">Avg per Cow</span>
+        <span class="font-bold">
+          {% if lactating_cows %}
+            {{ daily_total|floatformat:1 }} L
+          {% else %}—{% endif %}
+        </span>
+      </div>
+    </div>
+  </div>
+
+  <!-- TABLE -->
+  <div class="lg:col-span-2">
+    <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+      <div class="px-5 py-4 border-b border-gray-100 flex items-center justify-between">
+        <h2 class="font-semibold text-gray-800">Records for {{ log_date|date:"d/m/Y" }}</h2>
+        <span class="text-sm text-gray-500">{{ records|length }} entries</span>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="min-w-full text-sm">
+          <thead class="bg-gray-200 text-gray-800 uppercase text-xs font-semibold">
+            <tr>
+              <th class="px-4 py-3 text-left">Cow</th>
+              <th class="px-4 py-3 text-left">Session</th>
+              <th class="px-4 py-3 text-right">Litres</th>
+              <th class="px-4 py-3 text-left">Notes</th>
+              <th class="px-4 py-3 text-left">By</th>
+              <th class="px-4 py-3"></th>
+            </tr>
+          </thead>
+          <tbody id="milk-table-body" class="divide-y divide-gray-100">
+            {% for record in records %}
+            {% include "production/partials/milk_row.html" with record=record %}
+            {% empty %}
+            <tr id="milk-empty-state">
+              <td colspan="6" class="px-4 py-10 text-center text-gray-400">
+                <div class="text-4xl mb-2">🥛</div>
+                No milk records for {{ log_date|date:"d/m/Y" }} yet.<br>
+                Use the form on the left to add one.
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+          <tfoot class="bg-gray-50 border-t border-gray-200">
+            <tr>
+              <td colspan="2" class="px-4 py-3 text-sm font-semibold text-gray-700">Daily Total</td>
+              <td class="px-4 py-3 text-right text-sm font-bold text-blue-700">
+                {{ daily_total|floatformat:2 }} L
+              </td>
+              <td colspan="3"></td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    </div>
+  </div>
+
+</div>
+{% endblock %}

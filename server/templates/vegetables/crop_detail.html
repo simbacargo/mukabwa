@@ -1,0 +1,135 @@
+{% extends "base.html" %}
+{% load humanize %}
+
+{% block title %}{{ crop.name }}{% endblock %}
+{% block page_title %}{{ crop.name }}{% endblock %}
+
+{% block header_actions %}
+<a href="{% url 'vegetables:crop_edit' pk=crop.pk %}" class="bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium px-4 py-2 rounded-lg transition-colors">Edit Crop</a>
+{% endblock %}
+
+{% block content %}
+<div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+  <!-- Crop info -->
+  <div class="bg-white rounded-2xl border border-gray-100 shadow-sm p-6 text-sm space-y-3">
+    <div class="flex justify-between"><span class="text-gray-500">Crop</span><span class="font-medium">{{ crop.name }}</span></div>
+    <div class="flex justify-between"><span class="text-gray-500">Variety</span><span>{{ crop.variety|default:"—" }}</span></div>
+    <div class="flex justify-between"><span class="text-gray-500">Field</span><span>{{ crop.field_section }}</span></div>
+    <div class="flex justify-between"><span class="text-gray-500">Area</span><span>{{ crop.area_acres|default:"—" }} acres</span></div>
+    <div class="flex justify-between"><span class="text-gray-500">Status</span>
+      <span class="inline-flex px-2 py-0.5 rounded-full text-xs font-medium
+        {% if crop.status == 'GROWING' %}bg-green-100 text-green-800
+        {% elif crop.status == 'HARVESTED' %}bg-blue-100 text-blue-800
+        {% elif crop.status == 'FAILED' %}bg-red-100 text-red-800
+        {% else %}bg-gray-100 text-gray-600{% endif %}">
+        {{ crop.get_status_display }}
+      </span>
+    </div>
+    <div class="flex justify-between"><span class="text-gray-500">Planted</span><span>{{ crop.planting_date|date:"d/m/Y"|default:"—" }}</span></div>
+    <div class="flex justify-between"><span class="text-gray-500">Expected Harvest</span><span>{{ crop.expected_harvest_date|date:"d/m/Y"|default:"—" }}</span></div>
+    {% if crop.days_since_planting is not None %}
+    <div class="flex justify-between"><span class="text-gray-500">Days Growing</span><span class="font-medium">{{ crop.days_since_planting }}</span></div>
+    {% endif %}
+    {% if crop.days_to_harvest is not None %}
+    <div class="flex justify-between"><span class="text-gray-500">Days to Harvest</span>
+      <span class="font-medium {% if crop.days_to_harvest <= 7 %}text-orange-600{% endif %}">{{ crop.days_to_harvest }}</span>
+    </div>
+    {% endif %}
+    {% if crop.yield_kg %}
+    <div class="flex justify-between border-t border-gray-100 pt-2"><span class="text-gray-500">Yield</span><span class="font-medium">{{ crop.yield_kg }} kg</span></div>
+    {% endif %}
+    {% if crop.revenue_tzs %}
+    <div class="flex justify-between"><span class="text-gray-500">Revenue</span><span class="font-bold text-green-700">TZS {{ crop.revenue_tzs|intcomma }}</span></div>
+    {% endif %}
+    {% if crop.notes %}
+    <div class="pt-2 border-t border-gray-100 text-gray-500 text-xs italic">{{ crop.notes }}</div>
+    {% endif %}
+  </div>
+
+  <div class="md:col-span-2 space-y-6">
+    <!-- Activities -->
+    <div class="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
+      <div class="px-5 py-4 border-b border-gray-100">
+        <h3 class="font-semibold text-gray-700">Field Activities</h3>
+      </div>
+      <div class="px-5 py-4"
+           hx-get="{% url 'vegetables:htmx_add_activity' crop_pk=crop.pk %}"
+           hx-trigger="load"
+           hx-swap="innerHTML">
+        <p class="text-xs text-gray-400">Loading…</p>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="min-w-full text-sm">
+          <thead class="bg-gray-200 text-gray-800 uppercase text-xs font-semibold">
+            <tr>
+              <th class="px-4 py-3 text-left">Date</th>
+              <th class="px-4 py-3 text-left">Activity</th>
+              <th class="px-4 py-3 text-left">Details</th>
+              <th class="px-4 py-3 text-right">Cost (TZS)</th>
+              <th class="px-4 py-3 text-left">By</th>
+            </tr>
+          </thead>
+          <tbody id="activity-rows" class="divide-y divide-gray-100">
+            {% for a in activities %}
+            <tr class="hover:bg-gray-50">
+              <td class="px-4 py-3 text-gray-500">{{ a.activity_date|date:"d/m/Y" }}</td>
+              <td class="px-4 py-3 font-medium">{{ a.get_activity_type_display }}</td>
+              <td class="px-4 py-3 text-gray-500 text-xs">
+                {% if a.chemical_name %}{{ a.chemical_name }} {{ a.chemical_quantity }}{% endif %}
+                {% if a.fertilizer_name %}{{ a.fertilizer_name }} {{ a.fertilizer_quantity_kg }}kg{% endif %}
+                {{ a.notes }}
+              </td>
+              <td class="px-4 py-3 text-right font-mono">{% if a.cost_tzs %}{{ a.cost_tzs|intcomma }}{% else %}—{% endif %}</td>
+              <td class="px-4 py-3 text-gray-500 text-xs">{{ a.performed_by|default:"—" }}</td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="5" class="px-4 py-6 text-center text-gray-400">No activities recorded.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Input purchases -->
+    <div class="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
+      <div class="px-5 py-4 border-b border-gray-100">
+        <h3 class="font-semibold text-gray-700">Input Purchases</h3>
+      </div>
+      <div class="px-5 py-4"
+           hx-get="{% url 'vegetables:htmx_add_input' crop_pk=crop.pk %}"
+           hx-trigger="load"
+           hx-swap="innerHTML">
+        <p class="text-xs text-gray-400">Loading…</p>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="min-w-full text-sm">
+          <thead class="bg-gray-200 text-gray-800 uppercase text-xs font-semibold">
+            <tr>
+              <th class="px-4 py-3 text-left">Date</th>
+              <th class="px-4 py-3 text-left">Category</th>
+              <th class="px-4 py-3 text-left">Item</th>
+              <th class="px-4 py-3 text-right">Qty</th>
+              <th class="px-4 py-3 text-right">Total (TZS)</th>
+              <th class="px-4 py-3 text-left">Supplier</th>
+            </tr>
+          </thead>
+          <tbody id="input-rows" class="divide-y divide-gray-100">
+            {% for inp in inputs %}
+            <tr class="hover:bg-gray-50">
+              <td class="px-4 py-3 text-gray-500">{{ inp.purchase_date|date:"d/m/Y" }}</td>
+              <td class="px-4 py-3 font-medium">{{ inp.get_input_category_display }}</td>
+              <td class="px-4 py-3 text-gray-800">{{ inp.item_name }}</td>
+              <td class="px-4 py-3 text-right">{{ inp.quantity }} {{ inp.unit }}</td>
+              <td class="px-4 py-3 text-right font-mono font-bold">{{ inp.total_cost_tzs|intcomma }}</td>
+              <td class="px-4 py-3 text-gray-500 text-xs">{{ inp.supplier|default:"—" }}</td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="6" class="px-4 py-6 text-center text-gray-400">No inputs recorded.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

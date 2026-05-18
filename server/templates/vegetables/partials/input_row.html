@@ -1,0 +1,9 @@
+{% load humanize %}
+<tr class="htmx-added hover:bg-gray-50">
+  <td class="px-4 py-3 text-gray-500">{{ input.purchase_date|date:"d/m/Y" }}</td>
+  <td class="px-4 py-3 font-medium">{{ input.get_input_category_display }}</td>
+  <td class="px-4 py-3 text-gray-800">{{ input.item_name }}</td>
+  <td class="px-4 py-3 text-right">{{ input.quantity }} {{ input.unit }}</td>
+  <td class="px-4 py-3 text-right font-mono font-bold">{{ input.total_cost_tzs|intcomma }}</td>
+  <td class="px-4 py-3 text-gray-500 text-xs">{{ input.supplier|default:"—" }}</td>
+</tr>

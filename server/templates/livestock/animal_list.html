@@ -1,0 +1,170 @@
+{% extends "base.html" %}
+{% load humanize %}
+
+{% block title %}Animals{% endblock %}
+{% block page_title %}Animals{% endblock %}
+
+{% block header_actions %}
+<a href="{% url 'livestock:animal_create' %}"
+   class="inline-flex items-center gap-1.5 bg-green-700 hover:bg-green-800 text-white text-sm font-semibold px-4 py-2 rounded-xl transition-colors shadow-sm">
+  + Add Animal
+</a>
+{% endblock %}
+
+{% block content %}
+
+<!-- Ear-tag alerts -->
+<div hx-get="{% url 'livestock:htmx_ear_tag_alerts' %}"
+     hx-trigger="load"
+     hx-swap="outerHTML">
+</div>
+
+<!-- Filters bar -->
+<div class="bg-white rounded-2xl border border-gray-100 shadow-sm px-5 py-4 mb-5">
+  <form id="animal-filter" method="get"
+        hx-get="{% url 'livestock:animal_list' %}"
+        hx-target="#main-content"
+        hx-select="#main-content"
+        hx-push-url="true"
+        class="flex flex-wrap gap-3 items-end">
+    <div>
+      <label class="block text-xs font-semibold text-gray-600 mb-1.5">Type</label>
+      <select name="type"
+              hx-get="{% url 'livestock:animal_list' %}"
+              hx-include="#animal-filter"
+              hx-target="#main-content"
+              hx-select="#main-content"
+              hx-push-url="true"
+              class="border border-gray-200 rounded-xl px-3 py-2 text-sm bg-white focus:ring-2 focus:ring-green-400 focus:border-green-400">
+        <option value="">All Types</option>
+        {% for value, label in animal_types %}
+        <option value="{{ value }}" {% if current_type == value %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div>
+      <label class="block text-xs font-semibold text-gray-600 mb-1.5">Status</label>
+      <select name="status"
+              hx-get="{% url 'livestock:animal_list' %}"
+              hx-include="#animal-filter"
+              hx-target="#main-content"
+              hx-select="#main-content"
+              hx-push-url="true"
+              class="border border-gray-200 rounded-xl px-3 py-2 text-sm bg-white focus:ring-2 focus:ring-green-400 focus:border-green-400">
+        {% for value, label in status_choices %}
+        <option value="{{ value }}" {% if current_status == value %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="flex-1 min-w-[180px]">
+      <label class="block text-xs font-semibold text-gray-600 mb-1.5">Search</label>
+      <input type="text" name="q" value="{{ search_query }}"
+             placeholder="Tag number, name, breed…"
+             class="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-green-400 focus:border-green-400">
+    </div>
+    <button type="submit"
+            class="bg-gray-800 hover:bg-gray-700 text-white px-5 py-2 rounded-xl text-sm font-semibold transition-colors">
+      Search
+    </button>
+    {% if search_query or current_type or current_status != 'ALIVE' %}
+    <a href="{% url 'livestock:animal_list' %}" class="text-sm text-gray-500 hover:text-gray-800 px-2 py-2">Clear</a>
+    {% endif %}
+  </form>
+</div>
+
+<!-- Table -->
+<div class="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
+  <div class="px-5 py-3.5 border-b border-gray-100 flex items-center justify-between bg-gray-50/80">
+    <span class="text-xs font-semibold text-gray-600">
+      {{ page_obj.paginator.count }} animal{{ page_obj.paginator.count|pluralize }}
+    </span>
+  </div>
+  <div class="overflow-x-auto">
+    <table class="min-w-full text-sm">
+      <thead class="bg-gray-100 text-gray-700 uppercase text-xs font-semibold">
+        <tr>
+          <th class="px-4 py-3 text-left">Tag #</th>
+          <th class="px-4 py-3 text-left">Type</th>
+          <th class="px-4 py-3 text-left">Name</th>
+          <th class="px-4 py-3 text-left">Gender</th>
+          <th class="px-4 py-3 text-left">Age</th>
+          <th class="px-4 py-3 text-left">Status</th>
+          <th class="px-4 py-3 text-left">Location</th>
+          <th class="px-4 py-3 text-left">Ear-Tag</th>
+          <th class="px-4 py-3"></th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-gray-100">
+        {% for animal in animals %}
+        <tr class="hover:bg-green-50/40 cursor-pointer transition-colors"
+            onclick="window.location='{% url 'livestock:animal_detail' pk=animal.pk %}'">
+          <td class="px-4 py-3 font-mono font-bold text-gray-900">
+			  {% if animal.photo %}
+			  <img src={{ animal.photo.url }}>
+			  {% endif %}
+		  </td>
+          <td class="px-4 py-3">
+            <span class="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-semibold bg-green-100 text-green-800">
+              {{ animal.get_animal_type_display }}
+            </span>
+          </td>
+          <td class="px-4 py-3 text-gray-700 font-medium">{{ animal.name|default:"—" }}</td>
+          <td class="px-4 py-3 text-gray-600">{{ animal.get_gender_display|default:"—" }}</td>
+          <td class="px-4 py-3 text-gray-600">{{ animal.age_display }}</td>
+          <td class="px-4 py-3">
+            <span class="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-semibold
+                         {% if animal.status == 'ALIVE' %}bg-emerald-100 text-emerald-800
+                         {% elif animal.status == 'DEAD' %}bg-red-100 text-red-800
+                         {% elif animal.status == 'SOLD' %}bg-blue-100 text-blue-800
+                         {% else %}bg-gray-200 text-gray-700{% endif %}">
+              {{ animal.get_status_display }}
+            </span>
+          </td>
+          <td class="px-4 py-3 text-gray-500 text-xs">{{ animal.location|default:"—" }}</td>
+          <td class="px-4 py-3">
+            {% if animal.ear_tag_due_date %}
+              {% if animal.needs_ear_tagging %}
+              <span class="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-bold bg-red-600 text-white animate-pulse">DUE TODAY</span>
+              {% elif animal.ear_tag_overdue %}
+              <span class="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-bold bg-orange-500 text-white">OVERDUE</span>
+              {% elif animal.ear_tag_days_remaining <= 7 %}
+              <span class="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-semibold bg-blue-100 text-blue-700">{{ animal.ear_tag_due_date|date:"d/m/Y" }}</span>
+              {% else %}
+              <span class="text-xs text-gray-400">{{ animal.ear_tag_due_date|date:"d/m/Y" }}</span>
+              {% endif %}
+            {% else %}—{% endif %}
+          </td>
+          <td class="px-4 py-3 text-right">
+            <span class="text-xs text-green-700 font-semibold">View →</span>
+          </td>
+        </tr>
+        {% empty %}
+        <tr>
+          <td colspan="9" class="px-4 py-16 text-center">
+            <div class="text-5xl mb-3 opacity-20">🐄</div>
+            <p class="text-gray-500 font-medium">No animals found</p>
+            <a href="{% url 'livestock:animal_create' %}" class="text-green-700 hover:text-green-900 text-sm font-semibold mt-1 inline-block">Add the first one →</a>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  {% if page_obj.has_other_pages %}
+  <div class="px-5 py-4 border-t border-gray-100 flex items-center justify-between bg-gray-50/80">
+    <span class="text-xs text-gray-500">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+    <div class="flex gap-2">
+      {% if page_obj.has_previous %}
+      <a href="?page={{ page_obj.previous_page_number }}&type={{ current_type }}&status={{ current_status }}&q={{ search_query }}"
+         class="px-3 py-1.5 border border-gray-200 rounded-xl text-xs font-medium hover:bg-white bg-gray-50 transition-colors">← Prev</a>
+      {% endif %}
+      {% if page_obj.has_next %}
+      <a href="?page={{ page_obj.next_page_number }}&type={{ current_type }}&status={{ current_status }}&q={{ search_query }}"
+         class="px-3 py-1.5 border border-gray-200 rounded-xl text-xs font-medium hover:bg-white bg-gray-50 transition-colors">Next →</a>
+      {% endif %}
+    </div>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

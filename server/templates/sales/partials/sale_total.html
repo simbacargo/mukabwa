@@ -1,0 +1,16 @@
+{% load humanize %}
+<div id="sale-total-{{ sale.pk }}"
+     hx-get="{% url 'sales:htmx_sale_total' sale_pk=sale.pk %}"
+     hx-trigger="saleItemAdded from:body"
+     hx-swap="outerHTML">
+  <div class="flex justify-between text-sm">
+    <span class="text-gray-500">Received</span>
+    <span class="font-mono {% if sale.is_paid %}text-green-700{% else %}text-orange-600{% endif %}">TZS {{ sale.amount_received_tzs|intcomma }}</span>
+  </div>
+  <div class="flex justify-between text-sm">
+    <span class="text-gray-500">Balance Due</span>
+    <span class="font-mono {% if sale.balance_due_tzs > 0 %}text-red-600 font-bold{% else %}text-green-600{% endif %}">
+      TZS {{ sale.balance_due_tzs|intcomma }}
+    </span>
+  </div>
+</div>

@@ -1,0 +1,23 @@
+{% load widget_tweaks %}
+<form hx-post="{% url 'feed:consumption_create' %}"
+      hx-target="#stock-table"
+      hx-swap="innerHTML"
+      hx-on::after-request="if(event.detail.successful) this.reset()"
+      class="space-y-3">
+  {% csrf_token %}
+  {% if form %}
+    {% for field in form %}
+    <div>
+      <label class="block text-xs font-medium text-gray-600 mb-1">{{ field.label }}</label>
+      {% render_field field class="w-full border border-gray-200 rounded-lg px-3 py-2.5 text-sm focus:ring-2 focus:ring-orange-400 outline-none" %}
+      {% if field.errors %}<p class="text-xs text-red-600 mt-1">{{ field.errors|join:", " }}</p>{% endif %}
+    </div>
+    {% endfor %}
+  {% else %}
+    <p class="text-xs text-gray-400">Form unavailable — visit the <a href="{% url 'feed:consumption_create' %}" class="underline">consumption log page</a>.</p>
+  {% endif %}
+  <button type="submit"
+          class="w-full bg-orange-500 hover:bg-orange-600 text-white font-semibold py-2.5 rounded-xl text-sm transition-colors">
+    Log Consumption
+  </button>
+</form>

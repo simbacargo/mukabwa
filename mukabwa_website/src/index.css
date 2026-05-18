@@ -1,0 +1,47 @@
+@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;0,700;0,800;1,400;1,600&family=Inter:wght@300;400;500;600;700&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html { scroll-behavior: smooth; }
+  body {
+    @apply bg-farm-dark text-farm-ivory font-sans antialiased;
+    overflow-x: hidden;
+    margin: 0;
+  }
+  #root { width: 100%; }
+}
+
+@layer components {
+  .section-heading {
+    @apply font-serif text-4xl md:text-5xl font-bold text-farm-cream;
+  }
+  .section-sub {
+    @apply text-farm-light text-lg mt-4 max-w-2xl mx-auto;
+  }
+  .btn-primary {
+    @apply bg-farm-brown hover:bg-farm-tan text-farm-cream font-semibold
+           px-8 py-3 rounded-full transition-all duration-300
+           hover:shadow-lg hover:shadow-farm-brown/30 hover:-translate-y-0.5
+           inline-block cursor-pointer;
+  }
+  .btn-outline {
+    @apply border-2 border-farm-light text-farm-light hover:bg-farm-light
+           hover:text-farm-dark font-semibold px-8 py-3 rounded-full
+           transition-all duration-300 hover:-translate-y-0.5 inline-block cursor-pointer;
+  }
+  .card {
+    @apply bg-farm-deep/60 backdrop-blur-sm border border-farm-green/30
+           rounded-2xl overflow-hidden transition-all duration-300
+           hover:border-farm-light/50 hover:-translate-y-1 hover:shadow-xl
+           hover:shadow-farm-green/20;
+  }
+}
+
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: #0f2410; }
+::-webkit-scrollbar-thumb { background: #2d6a4f; border-radius: 3px; }
+
+canvas { display: block; }

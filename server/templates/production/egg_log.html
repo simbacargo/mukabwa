@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+{% load humanize %}
+
+{% block title %}Egg Log{% endblock %}
+{% block page_title %}🥚 Daily Egg Log{% endblock %}
+
+{% block content %}
+
+<!-- Date picker -->
+<div class="flex items-center gap-4 mb-6">
+  <form id="egg-date-form" method="get" class="flex items-center gap-2">
+    <label class="text-sm font-medium text-gray-600">Date:</label>
+    <input type="date" name="date" value="{{ log_date|date:'Y-m-d' }}"
+           hx-get="{% url 'production:egg_log' %}"
+           hx-include="#egg-date-form"
+           hx-target="#main-content"
+           hx-select="#main-content"
+           hx-push-url="true"
+           class="border border-gray-200 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-yellow-400 outline-none">
+  </form>
+  <div class="ml-auto flex items-center gap-3 bg-yellow-50 border border-yellow-200 rounded-xl px-4 py-2">
+    <span class="text-sm text-yellow-700 font-medium">Total Collected:</span>
+    <span class="text-xl font-bold text-yellow-900">{{ daily_total }}</span>
+    <span class="text-xs text-yellow-500">eggs on {{ log_date|date:"d/m/Y" }}</span>
+    {% if daily_broken %}
+    <span class="text-xs text-red-500 ml-1">({{ daily_broken }} broken)</span>
+    {% endif %}
+  </div>
+</div>
+
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+
+  <!-- FORM -->
+  <div class="lg:col-span-1">
+    <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+      <div class="px-5 py-4 border-b border-gray-100 bg-yellow-50">
+        <h2 class="font-semibold text-yellow-900">Add Egg Record</h2>
+        <p class="text-xs text-yellow-600 mt-0.5">One record per flock per day</p>
+      </div>
+      <div class="p-5">
+        {% include "production/partials/egg_form.html" %}
+      </div>
+    </div>
+
+    <!-- Stats box -->
+    <div class="mt-4 bg-white rounded-2xl shadow-sm border border-gray-100 p-5 space-y-3">
+      <h3 class="text-sm font-semibold text-gray-700">Today's Stats</h3>
+      <div class="flex justify-between text-sm">
+        <span class="text-gray-500">Total Collected</span>
+        <span class="font-bold text-yellow-700">{{ daily_total }} eggs</span>
+      </div>
+      <div class="flex justify-between text-sm">
+        <span class="text-gray-500">Broken / Wasted</span>
+        <span class="font-bold text-red-500">{{ daily_broken }} eggs</span>
+      </div>
+      <div class="flex justify-between text-sm">
+        <span class="text-gray-500">Net Eggs</span>
+        <span class="font-bold text-green-700">{{ daily_total|add:daily_broken }} eggs</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- TABLE -->
+  <div class="lg:col-span-2">
+    <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+      <div class="px-5 py-4 border-b border-gray-100 flex items-center justify-between">
+        <h2 class="font-semibold text-gray-800">Records for {{ log_date|date:"d/m/Y" }}</h2>
+        <span class="text-sm text-gray-500">{{ records|length }} flock{{ records|length|pluralize }}</span>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="min-w-full text-sm">
+          <thead class="bg-gray-200 text-gray-800 uppercase text-xs font-semibold">
+            <tr>
+              <th class="px-4 py-3 text-left">Flock / Batch</th>
+              <th class="px-4 py-3 text-left">Type</th>
+              <th class="px-4 py-3 text-right">Collected</th>
+              <th class="px-4 py-3 text-right">Broken</th>
+              <th class="px-4 py-3 text-right">Net</th>
+              <th class="px-4 py-3 text-left">Recorded by</th>
+              <th class="px-4 py-3 text-left">Notes</th>
+            </tr>
+          </thead>
+          <tbody id="egg-table-body" class="divide-y divide-gray-100">
+            {% for record in records %}
+            {% include "production/partials/egg_row.html" with record=record %}
+            {% empty %}
+            <tr id="egg-empty-state">
+              <td colspan="7" class="px-4 py-10 text-center text-gray-400">
+                <div class="text-4xl mb-2">🥚</div>
+                No egg records for {{ log_date|date:"d/m/Y" }} yet.<br>
+                Use the form on the left to add one.
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+          <tfoot class="bg-gray-50 border-t border-gray-200">
+            <tr>
+              <td colspan="2" class="px-4 py-3 text-sm font-semibold text-gray-700">Daily Total</td>
+              <td class="px-4 py-3 text-right text-sm font-bold text-yellow-700">{{ daily_total }}</td>
+              <td class="px-4 py-3 text-right text-sm font-bold text-red-500">{{ daily_broken }}</td>
+              <td class="px-4 py-3 text-right text-sm font-bold text-green-700">
+                {% with net=daily_total|add:"-0" %}{{ daily_total }}{% endwith %}
+              </td>
+              <td colspan="2"></td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    </div>
+  </div>
+
+</div>
+{% endblock %}

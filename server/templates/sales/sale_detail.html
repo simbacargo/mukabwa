@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+{% load humanize %}
+
+{% block title %}Sale #{{ sale.pk }}{% endblock %}
+{% block page_title %}Sale #{{ sale.pk }}{% endblock %}
+
+{% block content %}
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+  <!-- Sale summary -->
+  <div class="bg-white rounded-2xl border border-gray-100 shadow-sm p-6 space-y-3 text-sm">
+    <div class="flex justify-between">
+      <span class="text-gray-500">Date</span>
+      <span class="font-medium">{{ sale.sale_date|date:"d/m/Y" }}</span>
+    </div>
+    <div class="flex justify-between">
+      <span class="text-gray-500">Buyer</span>
+      <span class="font-medium">{{ sale.buyer_name|default:"Walk-in" }}</span>
+    </div>
+    {% if sale.buyer_phone %}
+    <div class="flex justify-between">
+      <span class="text-gray-500">Phone</span>
+      <span>{{ sale.buyer_phone }}</span>
+    </div>
+    {% endif %}
+    <div class="flex justify-between">
+      <span class="text-gray-500">Payment</span>
+      <span>{{ sale.get_payment_method_display }}</span>
+    </div>
+    <div class="border-t border-gray-100 pt-3 flex justify-between">
+      <span class="text-gray-700 font-semibold">Total</span>
+      <span class="font-bold font-mono text-gray-800">TZS {{ sale.total_amount_tzs|intcomma }}</span>
+    </div>
+    <div id="sale-total-{{ sale.pk }}"
+         hx-get="{% url 'sales:htmx_sale_total' sale_pk=sale.pk %}"
+         hx-trigger="saleItemAdded from:body"
+         hx-swap="outerHTML">
+      <div class="flex justify-between">
+        <span class="text-gray-500">Received</span>
+        <span class="font-mono {% if sale.is_paid %}text-green-700{% else %}text-orange-600{% endif %}">TZS {{ sale.amount_received_tzs|intcomma }}</span>
+      </div>
+      <div class="flex justify-between">
+        <span class="text-gray-500">Balance Due</span>
+        <span class="font-mono {% if sale.balance_due_tzs > 0 %}text-red-600 font-bold{% else %}text-green-600{% endif %}">
+          TZS {{ sale.balance_due_tzs|intcomma }}
+        </span>
+      </div>
+    </div>
+    {% if sale.is_paid %}
+    <div class="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-green-100 text-green-800">Paid</div>
+    {% else %}
+    <div class="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-orange-100 text-orange-800">Outstanding</div>
+    {% endif %}
+    {% if sale.notes %}
+    <div class="pt-2 text-gray-500 text-xs italic">{{ sale.notes }}</div>
+    {% endif %}
+  </div>
+
+  <!-- Line items + add form -->
+  <div class="lg:col-span-2 space-y-4">
+    <!-- Add item form -->
+    <div class="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
+      <div class="px-5 py-4 border-b border-gray-100">
+        <h3 class="font-semibold text-gray-700">Add Line Item</h3>
+      </div>
+      <div class="px-5 py-4"
+           hx-get="{% url 'sales:htmx_add_sale_item' sale_pk=sale.pk %}"
+           hx-trigger="load"
+           hx-swap="innerHTML">
+        <p class="text-xs text-gray-400">Loading form…</p>
+      </div>
+    </div>
+
+    <!-- Items table -->
+    <div class="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
+      <div class="px-5 py-4 border-b border-gray-100">
+        <h3 class="font-semibold text-gray-700">Line Items</h3>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="min-w-full text-sm">
+          <thead class="bg-gray-200 text-gray-800 uppercase text-xs font-semibold">
+            <tr>
+              <th class="px-4 py-3 text-left">Product</th>
+              <th class="px-4 py-3 text-left">Description</th>
+              <th class="px-4 py-3 text-right">Qty</th>
+              <th class="px-4 py-3 text-right">Unit Price</th>
+              <th class="px-4 py-3 text-right">Line Total</th>
+              <th class="px-4 py-3 text-left">Animal</th>
+            </tr>
+          </thead>
+          <tbody id="sale-item-rows" class="divide-y divide-gray-100">
+            {% for item in sale.items.all %}
+            <tr class="hover:bg-gray-50">
+              <td class="px-4 py-3 font-medium">{{ item.get_product_type_display }}</td>
+              <td class="px-4 py-3 text-gray-600">{{ item.description|default:"—" }}</td>
+              <td class="px-4 py-3 text-right">{{ item.quantity }} {{ item.unit }}</td>
+              <td class="px-4 py-3 text-right font-mono">{{ item.unit_price_tzs|intcomma }}</td>
+              <td class="px-4 py-3 text-right font-bold font-mono">{{ item.line_total_tzs|intcomma }}</td>
+              <td class="px-4 py-3 text-gray-500 text-xs">
+                {% if item.animal %}<a href="{% url 'livestock:animal_detail' pk=item.animal.pk %}" class="text-blue-600 hover:underline">{{ item.animal.tag_number }}</a>{% else %}—{% endif %}
+              </td>
+            </tr>
+            {% empty %}
+            <tr id="no-items-row"><td colspan="6" class="px-4 py-6 text-center text-gray-400">No items yet — add the first item above.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,33 @@
+{% load humanize %}
+<table class="min-w-full text-sm">
+  <thead class="bg-gray-200 text-gray-800 uppercase text-xs font-semibold">
+    <tr>
+      <th class="px-4 py-3 text-left">Category</th>
+      <th class="px-4 py-3 text-left">Product</th>
+      <th class="px-4 py-3 text-right">On Hand</th>
+      <th class="px-4 py-3 text-right">Reorder Level</th>
+      <th class="px-4 py-3 text-left">Status</th>
+    </tr>
+  </thead>
+  <tbody class="divide-y divide-gray-100">
+    {% for stock in stocks %}
+    <tr class="hover:bg-gray-50 {% if stock.is_low %}bg-orange-50{% endif %}">
+      <td class="px-4 py-3 font-medium text-gray-800">{{ stock.get_category_display }}</td>
+      <td class="px-4 py-3 text-gray-600">{{ stock.feed_name }}</td>
+      <td class="px-4 py-3 text-right font-bold {% if stock.is_low %}text-red-600{% else %}text-gray-800{% endif %}">
+        {{ stock.quantity_on_hand }} {{ stock.unit }}
+      </td>
+      <td class="px-4 py-3 text-right text-gray-500">{{ stock.reorder_level }} {{ stock.unit }}</td>
+      <td class="px-4 py-3">
+        {% if stock.is_low %}
+        <span class="inline-flex px-2 py-0.5 rounded-full text-xs font-bold bg-red-100 text-red-800">⚠ Low Stock</span>
+        {% else %}
+        <span class="inline-flex px-2 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800">OK</span>
+        {% endif %}
+      </td>
+    </tr>
+    {% empty %}
+    <tr><td colspan="5" class="px-4 py-8 text-center text-gray-400">No feed stocks configured yet.</td></tr>
+    {% endfor %}
+  </tbody>
+</table>

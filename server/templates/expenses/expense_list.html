@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+{% load humanize %}
+
+{% block title %}Expenses{% endblock %}
+{% block page_title %}📑 Expenses{% endblock %}
+
+{% block header_actions %}
+<a href="{% url 'expenses:expense_create' %}" class="bg-green-700 hover:bg-green-800 text-white text-sm font-medium px-4 py-2 rounded-lg transition-colors">+ Add Expense</a>
+{% endblock %}
+
+{% block content %}
+
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+
+  <div class="lg:col-span-2">
+    <!-- Filter -->
+    <div class="bg-white rounded-2xl border border-gray-100 shadow-sm px-5 py-4 mb-4">
+      <form id="expense-filter" method="get" class="flex flex-wrap gap-3 items-end">
+        <div>
+          <label class="block text-xs font-medium text-gray-500 mb-1">Category</label>
+          <select name="category"
+                  hx-get="{% url 'expenses:expense_list' %}"
+                  hx-include="#expense-filter"
+                  hx-target="#main-content"
+                  hx-select="#main-content"
+                  hx-push-url="true"
+                  class="border border-gray-200 rounded-lg px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-green-400">
+            <option value="">All Categories</option>
+            {% for value, label in categories %}
+            <option value="{{ value }}" {% if current_category == value %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        {% if current_category %}
+        <a href="{% url 'expenses:expense_list' %}" class="text-sm text-gray-500 py-2 hover:text-gray-800">Clear</a>
+        {% endif %}
+      </form>
+    </div>
+
+    <div class="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
+      <div class="px-5 py-4 border-b border-gray-100 flex items-center justify-between">
+        <h2 class="font-semibold text-gray-800">Expenses</h2>
+        <span class="text-sm font-bold text-red-700">Month: TZS {{ month_total|intcomma }}</span>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="min-w-full text-sm">
+          <thead class="bg-gray-200 text-gray-800 uppercase text-xs font-semibold">
+            <tr>
+              <th class="px-4 py-3 text-left">Date</th>
+              <th class="px-4 py-3 text-left">Category</th>
+              <th class="px-4 py-3 text-left">Description</th>
+              <th class="px-4 py-3 text-right">Amount (TZS)</th>
+              <th class="px-4 py-3 text-left">Payee</th>
+              <th class="px-4 py-3 text-left">Method</th>
+            </tr>
+          </thead>
+          <tbody id="expense-rows" class="divide-y divide-gray-100">
+            {% for exp in expenses %}
+            {% include "expenses/partials/expense_row.html" with expense=exp %}
+            {% empty %}
+            <tr><td colspan="6" class="px-4 py-8 text-center text-gray-400">No expenses recorded.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% if page_obj.has_other_pages %}
+      <div class="px-5 py-4 border-t border-gray-100 flex justify-between text-sm">
+        <span class="text-gray-500">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+        <div class="flex gap-2">
+          {% if page_obj.has_previous %}<a href="?page={{ page_obj.previous_page_number }}&category={{ current_category }}" class="px-3 py-1.5 border border-gray-200 rounded-lg hover:bg-gray-50">← Prev</a>{% endif %}
+          {% if page_obj.has_next %}<a href="?page={{ page_obj.next_page_number }}&category={{ current_category }}" class="px-3 py-1.5 border border-gray-200 rounded-lg hover:bg-gray-50">Next →</a>{% endif %}
+        </div>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Quick add form -->
+  <div class="lg:col-span-1">
+    <div class="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
+      <div class="px-5 py-4 border-b border-gray-100 bg-red-50">
+        <h2 class="font-semibold text-red-900">Quick Add Expense</h2>
+      </div>
+      <div class="p-5">
+        {% include "expenses/partials/expense_form.html" %}
+      </div>
+    </div>
+    <div class="mt-3">
+      <a href="{% url 'expenses:purchase_list' %}" class="block text-center bg-white border border-gray-200 rounded-xl py-2.5 text-sm text-gray-700 hover:bg-gray-50">
+        General Purchases →
+      </a>
+    </div>
+  </div>
+</div>
+{% endblock %}

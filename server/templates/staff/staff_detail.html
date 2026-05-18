@@ -1,0 +1,110 @@
+{% extends "base.html" %}
+{% load humanize %}
+
+{% block title %}{{ member.full_name }}{% endblock %}
+{% block page_title %}{{ member.full_name }}{% endblock %}
+
+{% block header_actions %}
+<a href="{% url 'staff:staff_edit' pk=member.pk %}" class="bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium px-4 py-2 rounded-lg transition-colors">Edit</a>
+<a href="{% url 'staff:salary_payment_create' %}?staff={{ member.pk }}" class="bg-green-700 hover:bg-green-800 text-white text-sm font-medium px-4 py-2 rounded-lg transition-colors">Record Salary</a>
+{% endblock %}
+
+{% block content %}
+<div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+  <!-- Profile card -->
+  <div class="bg-white rounded-2xl border border-gray-100 shadow-sm p-6 space-y-3">
+    <div class="flex items-center gap-3 mb-4">
+      <div class="w-12 h-12 rounded-full bg-blue-100 flex items-center justify-center text-blue-700 font-bold text-lg">
+        {{ member.full_name|first|upper }}
+      </div>
+      <div>
+        <div class="font-semibold text-gray-800">{{ member.full_name }}</div>
+        <div class="text-xs text-gray-500">{{ member.get_department_display }}</div>
+      </div>
+    </div>
+    <div class="text-sm space-y-2">
+      <div class="flex justify-between"><span class="text-gray-500">Job Title</span><span class="font-medium">{{ member.job_title|default:"—" }}</span></div>
+      <div class="flex justify-between"><span class="text-gray-500">Type</span><span>{{ member.get_employment_type_display }}</span></div>
+      <div class="flex justify-between"><span class="text-gray-500">Salary</span><span class="font-mono font-bold">TZS {{ member.salary_tzs|intcomma }}</span></div>
+      <div class="flex justify-between"><span class="text-gray-500">Phone</span><span>{{ member.phone|default:"—" }}</span></div>
+      <div class="flex justify-between"><span class="text-gray-500">National ID</span><span class="text-xs">{{ member.national_id|default:"—" }}</span></div>
+      <div class="flex justify-between"><span class="text-gray-500">Joined</span><span>{{ member.date_joined|date:"d/m/Y" }}</span></div>
+      <div class="flex justify-between"><span class="text-gray-500">Months</span><span>{{ member.months_employed }}</span></div>
+      <div class="flex justify-between"><span class="text-gray-500">Total Paid</span><span class="font-mono font-bold text-green-700">TZS {{ member.total_paid_tzs|intcomma }}</span></div>
+    </div>
+    {% if member.notes %}
+    <div class="pt-3 border-t border-gray-100 text-xs text-gray-500">{{ member.notes }}</div>
+    {% endif %}
+  </div>
+
+  <!-- Salary payments -->
+  <div class="md:col-span-2 space-y-6">
+    <div class="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
+      <div class="px-5 py-4 border-b border-gray-100 flex justify-between items-center">
+        <h3 class="font-semibold text-gray-700">Salary Payments</h3>
+        <a href="{% url 'staff:salary_payment_create' %}?staff={{ member.pk }}" class="text-xs text-blue-600 hover:underline">+ Record</a>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="min-w-full text-sm">
+          <thead class="bg-gray-200 text-gray-800 uppercase text-xs font-semibold">
+            <tr>
+              <th class="px-4 py-3 text-left">Period</th>
+              <th class="px-4 py-3 text-right">Amount (TZS)</th>
+              <th class="px-4 py-3 text-left">Method</th>
+              <th class="px-4 py-3 text-left">Date</th>
+              <th class="px-4 py-3 text-left">Ref</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-gray-100">
+            {% for p in salary_payments %}
+            <tr class="hover:bg-gray-50">
+              <td class="px-4 py-3 font-medium">{{ p.period_month|stringformat:"02d" }}/{{ p.period_year }}</td>
+              <td class="px-4 py-3 text-right font-mono">{{ p.amount_tzs|intcomma }}</td>
+              <td class="px-4 py-3 text-gray-500">{{ p.get_payment_method_display }}</td>
+              <td class="px-4 py-3 text-gray-500 text-xs">{{ p.payment_date|date:"d/m/Y" }}</td>
+              <td class="px-4 py-3 text-gray-500 text-xs">{{ p.reference|default:"—" }}</td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="5" class="px-4 py-6 text-center text-gray-400">No salary payments recorded.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Remittances -->
+    <div class="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
+      <div class="px-5 py-4 border-b border-gray-100 flex justify-between items-center">
+        <h3 class="font-semibold text-gray-700">Remittances</h3>
+        <a href="{% url 'staff:remittance_create' %}?staff={{ member.pk }}" class="text-xs text-blue-600 hover:underline">+ Record</a>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="min-w-full text-sm">
+          <thead class="bg-gray-200 text-gray-800 uppercase text-xs font-semibold">
+            <tr>
+              <th class="px-4 py-3 text-left">Type</th>
+              <th class="px-4 py-3 text-right">Amount (TZS)</th>
+              <th class="px-4 py-3 text-left">Purpose</th>
+              <th class="px-4 py-3 text-left">Date</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-gray-100">
+            {% for r in remittances %}
+            <tr class="hover:bg-gray-50">
+              <td class="px-4 py-3">
+                <span class="inline-flex px-2 py-0.5 rounded-full text-xs font-medium bg-gray-200 text-gray-800">{{ r.get_remittance_type_display }}</span>
+              </td>
+              <td class="px-4 py-3 text-right font-mono">{{ r.amount_tzs|intcomma }}</td>
+              <td class="px-4 py-3 text-gray-600">{{ r.purpose }}</td>
+              <td class="px-4 py-3 text-gray-500 text-xs">{{ r.remittance_date|date:"d/m/Y" }}</td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="4" class="px-4 py-6 text-center text-gray-400">No remittances recorded.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

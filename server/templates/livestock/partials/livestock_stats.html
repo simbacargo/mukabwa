@@ -1,0 +1,19 @@
+{% load humanize %}
+<div class="grid grid-cols-2 sm:grid-cols-3 gap-3 text-center">
+  {% for atype, label in animal_types %}
+  <div class="bg-gray-50 rounded-xl px-3 py-3">
+    <p class="text-2xl font-bold text-gray-800">{{ stats|default_if_none:0 }}</p>
+    <p class="text-xs text-gray-500 mt-0.5">{{ label }}</p>
+  </div>
+  {% endfor %}
+  <div class="bg-green-50 rounded-xl px-3 py-3 col-span-full sm:col-span-1">
+    <p class="text-2xl font-bold text-green-700">{{ total }}</p>
+    <p class="text-xs text-gray-500 mt-0.5">Total Alive</p>
+  </div>
+  {% if deaths_today %}
+  <div class="bg-red-50 rounded-xl px-3 py-3">
+    <p class="text-2xl font-bold text-red-600">{{ deaths_today }}</p>
+    <p class="text-xs text-gray-500 mt-0.5">Deaths Today</p>
+  </div>
+  {% endif %}
+</div>

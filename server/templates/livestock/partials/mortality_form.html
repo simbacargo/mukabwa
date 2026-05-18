@@ -1,0 +1,38 @@
+{% load widget_tweaks %}
+<form hx-post="{% url 'livestock:htmx_log_mortality' %}"
+      hx-target="#mortality-form-container"
+      hx-swap="innerHTML"
+      class="space-y-3">
+  {% csrf_token %}
+
+  {% if form.non_field_errors %}
+  <div class="p-2 bg-red-50 border border-red-200 rounded-lg text-red-600 text-xs">
+    {{ form.non_field_errors|join:", " }}
+  </div>
+  {% endif %}
+
+  <div>
+    <label class="block text-xs font-medium text-gray-600 mb-1">Animal *</label>
+    {% render_field form.animal class="w-full border border-gray-200 rounded-lg px-3 py-2.5 text-sm focus:ring-2 focus:ring-red-400 outline-none" %}
+  </div>
+
+  <div>
+    <label class="block text-xs font-medium text-gray-600 mb-1">Date of Death *</label>
+    {% render_field form.event_date class="w-full border border-gray-200 rounded-lg px-3 py-2.5 text-sm focus:ring-2 focus:ring-red-400 outline-none" %}
+  </div>
+
+  <div>
+    <label class="block text-xs font-medium text-gray-600 mb-1">Cause of Death</label>
+    {% render_field form.cause_of_death class="w-full border border-gray-200 rounded-lg px-3 py-2.5 text-sm focus:ring-2 focus:ring-red-400 outline-none" placeholder="e.g. Disease, Accident" %}
+  </div>
+
+  <div>
+    <label class="block text-xs font-medium text-gray-600 mb-1">Estimated Value Loss (TZS)</label>
+    {% render_field form.value_loss_tzs class="w-full border border-gray-200 rounded-lg px-3 py-2.5 text-sm focus:ring-2 focus:ring-red-400 outline-none" %}
+  </div>
+
+  <button type="submit"
+          class="w-full bg-red-600 hover:bg-red-700 text-white font-semibold py-3 rounded-xl text-sm transition-colors">
+    Record Death
+  </button>
+</form>

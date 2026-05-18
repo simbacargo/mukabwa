@@ -1,0 +1,306 @@
+{% extends "base.html" %}
+{% load humanize %}
+
+{% block title %}Dashboard{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+
+{% block header_actions %}
+<a href="{% url 'livestock:animal_create' %}"
+   class="inline-flex items-center gap-1.5 bg-green-700 hover:bg-green-800 text-white text-sm font-medium px-4 py-2 rounded-xl transition-colors shadow-sm">
+  + Add Animal
+</a>
+{% endblock %}
+
+{% block content %}
+
+<!-- KPI ROW -->
+<div id="kpi-cards"
+     hx-get="{% url 'dashboard:htmx_stats' %}"
+     hx-trigger="milkRecordAdded from:body, eggRecordAdded from:body, livestockChanged from:body"
+     hx-swap="innerHTML"
+     class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4 mb-6">
+  {% include "dashboard/partials/kpi_cards.html" %}
+</div>
+
+<!-- EAR-TAG ALERTS -->
+<div id="ear-tag-banner"
+     hx-get="{% url 'dashboard:htmx_ear_tags' %}"
+     hx-trigger="load, every 60s, livestockChanged from:body"
+     hx-swap="innerHTML">
+  {% include "dashboard/partials/ear_tag_summary.html" %}
+</div>
+
+<!-- MAIN GRID -->
+<div class="mt-6 grid grid-cols-1 lg:grid-cols-3 gap-6">
+
+  <!-- LEFT: Quick Actions -->
+  <div class="space-y-5">
+
+    <!-- Milk log form -->
+    <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+      <div class="flex items-center gap-2 px-5 py-4 border-b border-gray-100 bg-blue-50">
+        <div class="w-8 h-8 rounded-lg bg-blue-100 flex items-center justify-center text-base">🥛</div>
+        <h2 class="font-semibold text-blue-900 text-sm">Log Milk</h2>
+        <a href="{% url 'production:milk_log' %}" class="ml-auto text-xs text-blue-600 hover:text-blue-800 font-medium">Full log →</a>
+      </div>
+      <div class="p-5">
+        <form hx-post="{% url 'production:htmx_log_milk' %}"
+              hx-target="#milk-table-body"
+              hx-swap="afterbegin"
+              hx-on::after-request="if(event.detail.successful) this.reset()"
+              class="space-y-3">
+          {% csrf_token %}
+          <div>
+            <label class="block text-xs font-semibold text-gray-600 mb-1.5">Cow</label>
+            <select name="cow" required
+                    class="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm bg-white focus:ring-2 focus:ring-blue-400 focus:border-blue-400">
+              <option value="">— select cow —</option>
+              {% for cow in lactating_cows_list %}
+              <option value="{{ cow.pk }}">{{ cow.tag_number }}{% if cow.name %} – {{ cow.name }}{% endif %}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-gray-600 mb-1.5">Session</label>
+              <select name="session"
+                      class="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm bg-white focus:ring-2 focus:ring-blue-400 focus:border-blue-400">
+                <option value="AM">Morning</option>
+                <option value="PM">Evening</option>
+                <option value="MD">Midday</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-gray-600 mb-1.5">Litres</label>
+              <input type="number" name="liters" step="0.1" min="0.1" placeholder="0.0" required
+                     class="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm focus:ring-2 focus:ring-blue-400 focus:border-blue-400">
+            </div>
+          </div>
+          <input type="hidden" name="date" value="{{ today|date:'Y-m-d' }}">
+          <button type="submit"
+                  class="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2.5 rounded-xl text-sm transition-colors shadow-sm">
+            Save Milk Record
+          </button>
+        </form>
+      </div>
+    </div>
+
+    <!-- Egg log form -->
+    <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+      <div class="flex items-center gap-2 px-5 py-4 border-b border-gray-100 bg-amber-50">
+        <div class="w-8 h-8 rounded-lg bg-amber-100 flex items-center justify-center text-base">🥚</div>
+        <h2 class="font-semibold text-amber-900 text-sm">Log Eggs</h2>
+        <a href="{% url 'production:egg_log' %}" class="ml-auto text-xs text-amber-700 hover:text-amber-900 font-medium">Full log →</a>
+      </div>
+      <div class="p-5">
+        <form hx-post="{% url 'production:htmx_log_egg' %}"
+              hx-target="#egg-table-body"
+              hx-swap="afterbegin"
+              hx-on::after-request="if(event.detail.successful) this.reset()"
+              class="space-y-3">
+          {% csrf_token %}
+          <div>
+            <label class="block text-xs font-semibold text-gray-600 mb-1.5">Flock</label>
+            <select name="flock" required
+                    class="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm bg-white focus:ring-2 focus:ring-amber-400 focus:border-amber-400">
+              <option value="">— select flock —</option>
+              {% for flock in poultry_flocks %}
+              <option value="{{ flock.pk }}">{{ flock.get_animal_type_display }} – {{ flock.tag_number }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-gray-600 mb-1.5">Collected</label>
+              <input type="number" name="eggs_collected" min="1" placeholder="0" required
+                     class="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm focus:ring-2 focus:ring-amber-400 focus:border-amber-400">
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-gray-600 mb-1.5">Broken</label>
+              <input type="number" name="eggs_broken" min="0" value="0"
+                     class="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm focus:ring-2 focus:ring-amber-400 focus:border-amber-400">
+            </div>
+          </div>
+          <input type="hidden" name="date" value="{{ today|date:'Y-m-d' }}">
+          <button type="submit"
+                  class="w-full bg-amber-600 hover:bg-amber-700 text-white font-semibold py-2.5 rounded-xl text-sm transition-colors shadow-sm">
+            Save Egg Record
+          </button>
+        </form>
+      </div>
+    </div>
+
+    <!-- Record death -->
+    <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+      <div class="flex items-center gap-2 px-5 py-4 border-b border-gray-100 bg-red-50">
+        <div class="w-8 h-8 rounded-lg bg-red-100 flex items-center justify-center text-base">⚰️</div>
+        <h2 class="font-semibold text-red-900 text-sm">Record Death</h2>
+      </div>
+      <div id="mortality-form-container" class="p-5">
+        <div hx-get="{% url 'livestock:htmx_log_mortality' %}"
+             hx-trigger="load"
+             hx-swap="innerHTML">
+          <div class="text-center py-4 text-gray-400 text-sm">Loading…</div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- RIGHT: Data tables -->
+  <div class="lg:col-span-2 space-y-6">
+
+    <!-- Today's milk ledger -->
+    <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+      <div class="flex items-center justify-between px-5 py-4 border-b border-gray-100">
+        <div class="flex items-center gap-2">
+          <span>🥛</span>
+          <h2 class="font-semibold text-gray-800 text-sm">Today's Milk</h2>
+          <span class="text-xs text-gray-400">{{ today|date:"d/m/Y" }}</span>
+        </div>
+        <span class="text-xs font-bold text-blue-700 bg-blue-50 px-3 py-1 rounded-full border border-blue-100">
+          {{ today_milk|floatformat:1 }} L
+        </span>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="min-w-full text-sm">
+          <thead class="bg-gray-50 text-gray-600 uppercase text-xs font-semibold">
+            <tr>
+              <th class="px-4 py-3 text-left">Cow</th>
+              <th class="px-4 py-3 text-left">Session</th>
+              <th class="px-4 py-3 text-right">Litres</th>
+              <th class="px-4 py-3 text-left">By</th>
+            </tr>
+          </thead>
+          <tbody id="milk-table-body" class="divide-y divide-gray-50">
+            {% for record in today_milk_records %}
+            {% include "production/partials/milk_row.html" with record=record %}
+            {% empty %}
+            <tr>
+              <td colspan="4" class="px-4 py-10 text-center">
+                <div class="text-3xl mb-2 opacity-20">🥛</div>
+                <p class="text-gray-400 text-sm">No milk recorded today</p>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Today's eggs ledger -->
+    <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+      <div class="flex items-center justify-between px-5 py-4 border-b border-gray-100">
+        <div class="flex items-center gap-2">
+          <span>🥚</span>
+          <h2 class="font-semibold text-gray-800 text-sm">Today's Eggs</h2>
+          <span class="text-xs text-gray-400">{{ today|date:"d/m/Y" }}</span>
+        </div>
+        <span class="text-xs font-bold text-amber-700 bg-amber-50 px-3 py-1 rounded-full border border-amber-100">
+          {{ today_eggs }} eggs
+        </span>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="min-w-full text-sm">
+          <thead class="bg-gray-50 text-gray-600 uppercase text-xs font-semibold">
+            <tr>
+              <th class="px-4 py-3 text-left">Flock</th>
+              <th class="px-4 py-3 text-right">Collected</th>
+              <th class="px-4 py-3 text-right">Broken</th>
+              <th class="px-4 py-3 text-right">Net</th>
+            </tr>
+          </thead>
+          <tbody id="egg-table-body" class="divide-y divide-gray-50">
+            {% for record in today_egg_records %}
+            {% include "production/partials/egg_row.html" with record=record %}
+            {% empty %}
+            <tr>
+              <td colspan="4" class="px-4 py-10 text-center">
+                <div class="text-3xl mb-2 opacity-20">🥚</div>
+                <p class="text-gray-400 text-sm">No eggs recorded today</p>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    {% if recent_deaths %}
+    <div class="bg-white rounded-2xl shadow-sm border border-red-100 overflow-hidden">
+      <div class="px-5 py-4 border-b border-red-100 bg-red-50 flex items-center gap-2">
+        <span>⚰️</span>
+        <h2 class="font-semibold text-red-800 text-sm">Recent Mortalities</h2>
+      </div>
+      <div class="divide-y divide-gray-100">
+        {% for event in recent_deaths %}
+        <div class="px-5 py-3 flex items-center justify-between text-sm">
+          <div>
+            <span class="font-semibold text-gray-800">{{ event.animal }}</span>
+            <span class="text-gray-400 text-xs ml-2">{{ event.event_date|date:"d/m/Y" }}</span>
+          </div>
+          <div class="text-right text-xs">
+            <span class="text-gray-600">{{ event.cause_of_death|default:"—" }}</span>
+            {% if event.value_loss_tzs %}
+            <span class="ml-2 text-red-600 font-semibold">TZS {{ event.value_loss_tzs|intcomma }}</span>
+            {% endif %}
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+    {% endif %}
+
+    <!-- Livestock by type -->
+    <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+      <div class="px-5 py-4 border-b border-gray-100 flex items-center gap-2">
+        <span>🐄</span>
+        <h2 class="font-semibold text-gray-800 text-sm">Livestock by Type</h2>
+      </div>
+      <div class="grid grid-cols-5 divide-x divide-gray-100">
+        {% for atype, label in livestock_type_choices %}
+        <div class="px-3 py-5 text-center hover:bg-gray-50 transition-colors">
+          <p class="text-2xl font-bold text-gray-900">{{ livestock_counts|default_if_none:0 }}</p>
+          <p class="text-xs text-gray-500 mt-1 leading-tight">{{ label }}</p>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- Alert banners -->
+{% if low_feed_stocks %}
+<div class="mt-6 bg-orange-50 border border-orange-200 rounded-2xl p-5">
+  <div class="flex items-center gap-2 mb-3">
+    <div class="w-8 h-8 rounded-lg bg-orange-200 flex items-center justify-center text-base">⚠️</div>
+    <h3 class="font-semibold text-orange-800">Low Feed Stock Alerts</h3>
+  </div>
+  <div class="flex flex-wrap gap-2">
+    {% for stock in low_feed_stocks %}
+    <span class="inline-flex items-center gap-1.5 bg-white border border-orange-200 text-orange-800 text-sm font-medium px-3 py-1.5 rounded-full shadow-sm">
+      {{ stock.get_category_display }}: <strong class="ml-1">{{ stock.quantity_on_hand }} {{ stock.unit }}</strong>
+    </span>
+    {% endfor %}
+  </div>
+  <a href="{% url 'feed:stock_list' %}" class="inline-block text-sm text-orange-700 hover:text-orange-900 font-medium mt-3">Manage Feed Stock →</a>
+</div>
+{% endif %}
+
+{% if vet_followups_due %}
+<div class="mt-4 bg-blue-50 border border-blue-200 rounded-2xl p-5">
+  <div class="flex items-center gap-2 mb-3">
+    <div class="w-8 h-8 rounded-lg bg-blue-200 flex items-center justify-center text-base">🏥</div>
+    <h3 class="font-semibold text-blue-800">Upcoming Vet Follow-ups</h3>
+  </div>
+  {% for visit in vet_followups_due %}
+  <div class="flex items-center justify-between text-sm py-2 border-b border-blue-100 last:border-0">
+    <span class="text-gray-700">Dr. {{ visit.doctor_name }} — {{ visit.reason|truncatechars:60 }}</span>
+    <span class="text-blue-700 font-semibold ml-4 flex-shrink-0">{{ visit.follow_up_date|date:"d/m/Y" }}</span>
+  </div>
+  {% endfor %}
+</div>
+{% endif %}
+
+{% endblock %}

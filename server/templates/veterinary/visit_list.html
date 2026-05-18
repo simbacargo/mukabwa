@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% load humanize %}
+
+{% block title %}Vet Visits{% endblock %}
+{% block page_title %}Veterinary Visits{% endblock %}
+
+{% block header_actions %}
+<a href="{% url 'veterinary:visit_create' %}" class="bg-purple-600 hover:bg-purple-700 text-white text-sm font-medium px-4 py-2 rounded-lg transition-colors">+ Record Visit</a>
+{% endblock %}
+
+{% block content %}
+<div class="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
+  <div class="overflow-x-auto">
+    <table class="min-w-full text-sm">
+      <thead class="bg-gray-200 text-gray-800 uppercase text-xs font-semibold">
+        <tr>
+          <th class="px-4 py-3 text-left">Date</th>
+          <th class="px-4 py-3 text-left">Doctor</th>
+          <th class="px-4 py-3 text-left">Clinic / Organisation</th>
+          <th class="px-4 py-3 text-left">Reason</th>
+          <th class="px-4 py-3 text-right">Animals</th>
+          <th class="px-4 py-3 text-right">Cost (TZS)</th>
+          <th class="px-4 py-3 text-left">Follow-up</th>
+          <th class="px-4 py-3"></th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-gray-100">
+        {% for visit in visits %}
+        <tr class="hover:bg-gray-50">
+          <td class="px-4 py-3 text-gray-500">{{ visit.visit_date|date:"d/m/Y" }}</td>
+          <td class="px-4 py-3 font-medium text-gray-800">{{ visit.doctor_name }}</td>
+          <td class="px-4 py-3 text-gray-500">{{ visit.clinic_or_organisation|default:"—" }}</td>
+          <td class="px-4 py-3 text-gray-600">{{ visit.reason|truncatechars:50 }}</td>
+          <td class="px-4 py-3 text-right">{{ visit.animals_treated.count }}</td>
+          <td class="px-4 py-3 text-right font-mono">{{ visit.total_cost_tzs|intcomma }}</td>
+          <td class="px-4 py-3">
+            {% if visit.follow_up_required %}
+              {% if visit.is_follow_up_due %}
+              <span class="inline-flex px-2 py-0.5 rounded-full text-xs font-medium bg-red-100 text-red-800">Due {{ visit.follow_up_date|date:"d/m/Y" }}</span>
+              {% else %}
+              <span class="text-xs text-gray-400">{{ visit.follow_up_date|date:"d/m/Y" }}</span>
+              {% endif %}
+            {% else %}
+              <span class="text-gray-300 text-xs">—</span>
+            {% endif %}
+          </td>
+          <td class="px-4 py-3 text-right">
+            <a href="{% url 'veterinary:visit_detail' pk=visit.pk %}" class="text-blue-600 hover:underline text-xs">View</a>
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="8" class="px-4 py-8 text-center text-gray-400">No veterinary visits recorded.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% if is_paginated %}
+  <div class="px-4 py-3 border-t border-gray-100 flex gap-2 text-sm">
+    {% if page_obj.has_previous %}<a href="?page={{ page_obj.previous_page_number }}" class="text-blue-600 hover:underline">Previous</a>{% endif %}
+    <span class="text-gray-500">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+    {% if page_obj.has_next %}<a href="?page={{ page_obj.next_page_number }}" class="text-blue-600 hover:underline">Next</a>{% endif %}
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

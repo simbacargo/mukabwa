@@ -1,0 +1,16 @@
+<div class="p-4 bg-red-50 border border-red-200 rounded-xl text-sm text-red-800 htmx-added">
+  <p class="font-semibold">✓ Mortality recorded.</p>
+  <p class="mt-1">
+    {{ event.animal }} — died {{ event.event_date|date:"d/m/Y" }}<br>
+    {% if event.cause_of_death %}Cause: {{ event.cause_of_death }}<br>{% endif %}
+    {% if event.value_loss_tzs %}Value loss: TZS {{ event.value_loss_tzs|default:0 }}{% endif %}
+  </p>
+</div>
+<div class="mt-3">
+  <button hx-get="{% url 'livestock:htmx_log_mortality' %}"
+          hx-target="#mortality-form-container"
+          hx-swap="innerHTML"
+          class="text-sm text-red-600 hover:underline">
+    Record another death
+  </button>
+</div>

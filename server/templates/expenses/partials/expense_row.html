@@ -1,0 +1,13 @@
+{% load humanize %}
+<tr class="htmx-added hover:bg-gray-50">
+  <td class="px-4 py-3 text-gray-600">{{ expense.expense_date|date:"d/m/Y" }}</td>
+  <td class="px-4 py-3">
+    <span class="inline-flex px-2 py-0.5 rounded-full text-xs font-medium bg-gray-200 text-gray-800">
+      {{ expense.get_category_display }}
+    </span>
+  </td>
+  <td class="px-4 py-3 text-gray-800">{{ expense.description }}</td>
+  <td class="px-4 py-3 text-right font-bold text-red-700">{{ expense.amount_tzs|intcomma }}</td>
+  <td class="px-4 py-3 text-gray-500 text-xs">{{ expense.supplier_or_payee|default:"—" }}</td>
+  <td class="px-4 py-3 text-gray-500 text-xs">{{ expense.get_payment_method_display }}</td>
+</tr>

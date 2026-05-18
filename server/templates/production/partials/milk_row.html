@@ -1,0 +1,35 @@
+<!--
+  One table row per MilkProduction record.
+  Inserted via HTMX afterbegin into #milk-table-body.
+  Also used in the full milk_log page list rendering.
+-->
+<tr class="htmx-added hover:bg-gray-50" id="milk-row-{{ record.pk }}">
+  <td class="px-4 py-3 font-medium text-gray-800">
+    <a href="{% url 'livestock:animal_detail' pk=record.cow.pk %}"
+       class="hover:text-green-700 hover:underline">
+      {{ record.cow.tag_number }}{% if record.cow.name %} – {{ record.cow.name }}{% endif %}
+    </a>
+  </td>
+  <td class="px-4 py-3">
+    <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium
+                 {% if record.session == 'AM' %}bg-yellow-100 text-yellow-800
+                 {% elif record.session == 'PM' %}bg-indigo-100 text-indigo-800
+                 {% else %}bg-green-100 text-green-800{% endif %}">
+      {{ record.get_session_display }}
+    </span>
+  </td>
+  <td class="px-4 py-3 text-right font-bold text-blue-700">{{ record.liters|floatformat:2 }} L</td>
+  <td class="px-4 py-3 text-gray-500 text-xs">{{ record.notes|default:"—" }}</td>
+  <td class="px-4 py-3 text-gray-500 text-xs">
+    {{ record.recorded_by.username|default:"—" }}
+  </td>
+  <td class="px-4 py-3 text-right">
+    <button hx-delete="{% url 'production:htmx_delete_milk' pk=record.pk %}"
+            hx-target="#milk-row-{{ record.pk }}"
+            hx-swap="outerHTML"
+            hx-confirm="Delete this milk record?"
+            class="text-xs text-red-400 hover:text-red-700 transition-colors">
+      ✕
+    </button>
+  </td>
+</tr>

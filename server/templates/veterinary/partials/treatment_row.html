@@ -1,0 +1,13 @@
+{% load humanize %}
+<tr class="htmx-added hover:bg-gray-50">
+  <td class="px-4 py-3">
+    <a href="{% url 'livestock:animal_detail' pk=detail.animal.pk %}" class="text-blue-600 hover:underline font-medium">{{ detail.animal.tag_number }}</a>
+    <span class="text-gray-500 text-xs ml-1">{{ detail.animal.get_animal_type_display }}</span>
+  </td>
+  <td class="px-4 py-3 text-gray-600">{{ detail.condition|default:"—" }}</td>
+  <td class="px-4 py-3 text-gray-600">{{ detail.treatment_given|default:"—" }}</td>
+  <td class="px-4 py-3 text-gray-500">{{ detail.medication_used|default:"—" }}</td>
+  <td class="px-4 py-3 text-gray-500 text-xs">{{ detail.dosage|default:"—" }}</td>
+  <td class="px-4 py-3 text-right font-mono">{% if detail.cost_tzs %}{{ detail.cost_tzs|intcomma }}{% else %}—{% endif %}</td>
+  <td class="px-4 py-3 text-gray-500 text-xs">{{ detail.outcome|default:"—" }}</td>
+</tr>

@@ -1,0 +1,12 @@
+{% load humanize %}
+<tr class="htmx-added hover:bg-gray-50">
+  <td class="px-4 py-3 text-gray-500">{{ activity.activity_date|date:"d/m/Y" }}</td>
+  <td class="px-4 py-3 font-medium">{{ activity.get_activity_type_display }}</td>
+  <td class="px-4 py-3 text-gray-500 text-xs">
+    {% if activity.chemical_name %}{{ activity.chemical_name }} {{ activity.chemical_quantity }}{% endif %}
+    {% if activity.fertilizer_name %}{{ activity.fertilizer_name }} {{ activity.fertilizer_quantity_kg }}kg{% endif %}
+    {{ activity.notes }}
+  </td>
+  <td class="px-4 py-3 text-right font-mono">{% if activity.cost_tzs %}{{ activity.cost_tzs|intcomma }}{% else %}—{% endif %}</td>
+  <td class="px-4 py-3 text-gray-500 text-xs">{{ activity.performed_by|default:"—" }}</td>
+</tr>

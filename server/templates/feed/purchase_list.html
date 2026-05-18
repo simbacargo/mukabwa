@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% load humanize %}
+
+{% block title %}Feed Purchases{% endblock %}
+{% block page_title %}Feed Purchases{% endblock %}
+
+{% block header_actions %}
+<a href="{% url 'feed:purchase_create' %}" class="bg-green-700 hover:bg-green-800 text-white text-sm font-medium px-4 py-2 rounded-lg transition-colors">+ Add Purchase</a>
+{% endblock %}
+
+{% block content %}
+<div class="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
+  <div class="overflow-x-auto">
+    <table class="min-w-full text-sm">
+      <thead class="bg-gray-200 text-gray-800 uppercase text-xs font-semibold">
+        <tr>
+          <th class="px-4 py-3 text-left">Date</th>
+          <th class="px-4 py-3 text-left">Category</th>
+          <th class="px-4 py-3 text-left">Product</th>
+          <th class="px-4 py-3 text-right">Qty</th>
+          <th class="px-4 py-3 text-right">Unit Price (TZS)</th>
+          <th class="px-4 py-3 text-right">Total (TZS)</th>
+          <th class="px-4 py-3 text-left">Supplier</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-gray-100">
+        {% for p in purchases %}
+        <tr class="hover:bg-gray-50">
+          <td class="px-4 py-3">{{ p.purchase_date|date:"d/m/Y" }}</td>
+          <td class="px-4 py-3 font-medium">{{ p.get_category_display }}</td>
+          <td class="px-4 py-3 text-gray-600">{{ p.feed_name }}</td>
+          <td class="px-4 py-3 text-right">{{ p.quantity }} {{ p.unit }}</td>
+          <td class="px-4 py-3 text-right">{{ p.cost_per_unit_tzs|intcomma }}</td>
+          <td class="px-4 py-3 text-right font-bold text-gray-800">{{ p.total_cost_tzs|intcomma }}</td>
+          <td class="px-4 py-3 text-gray-500">{{ p.supplier|default:"—" }}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="7" class="px-4 py-8 text-center text-gray-400">No purchases recorded.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% if page_obj.has_other_pages %}
+  <div class="px-5 py-4 border-t border-gray-100 flex justify-between text-sm">
+    <span class="text-gray-500">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+    <div class="flex gap-2">
+      {% if page_obj.has_previous %}<a href="?page={{ page_obj.previous_page_number }}" class="px-3 py-1.5 border border-gray-200 rounded-lg hover:bg-gray-50">← Prev</a>{% endif %}
+      {% if page_obj.has_next %}<a href="?page={{ page_obj.next_page_number }}" class="px-3 py-1.5 border border-gray-200 rounded-lg hover:bg-gray-50">Next →</a>{% endif %}
+    </div>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

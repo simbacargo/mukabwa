@@ -1,0 +1,77 @@
+<!--
+  Standalone ear-tag alert panel — used from livestock list page.
+  The dashboard has its own version (dashboard/partials/ear_tag_summary.html).
+-->
+{% if ear_tag_due or ear_tag_overdue or ear_tag_upcoming %}
+<div class="mb-6 space-y-3">
+
+  {% if ear_tag_due %}
+  <div class="rounded-2xl border-2 border-red-400 bg-red-50 p-5">
+    <div class="flex items-center gap-2 mb-3">
+      <span class="relative flex h-3 w-3">
+        <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75"></span>
+        <span class="relative inline-flex rounded-full h-3 w-3 bg-red-500"></span>
+      </span>
+      <h3 class="font-bold text-red-800 text-sm uppercase tracking-wide">
+        🏷️ Ear-Tag Due TODAY — Print/Tag Now
+      </h3>
+    </div>
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+      {% for calf in ear_tag_due %}
+      <div class="bg-white border border-red-200 rounded-xl p-4 flex flex-col gap-1">
+        <div class="flex items-center justify-between">
+          <span class="font-bold text-gray-900 text-base">{{ calf.tag_number }}</span>
+          <span class="text-xs bg-red-600 text-white px-2 py-0.5 rounded-full font-semibold">
+            DUE TODAY
+          </span>
+        </div>
+        {% if calf.name %}<p class="text-sm text-gray-600">{{ calf.name }}</p>{% endif %}
+        <p class="text-xs text-gray-500">Born: {{ calf.date_of_birth|date:"d/m/Y" }}</p>
+        <p class="text-xs text-gray-500">
+          Dam: {{ calf.dam|default:"Unknown" }} &nbsp;|&nbsp;
+          Sire: {{ calf.sire|default:"Unknown" }}
+        </p>
+        <a href="{% url 'livestock:animal_detail' pk=calf.pk %}"
+           class="mt-2 text-center bg-red-600 hover:bg-red-700 text-white text-xs font-semibold py-1.5 rounded-lg transition-colors">
+          View / Print Record →
+        </a>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+
+  {% if ear_tag_overdue %}
+  <div class="rounded-2xl border border-orange-300 bg-orange-50 p-5">
+    <h3 class="font-bold text-orange-800 text-sm mb-3 uppercase tracking-wide">
+      ⚠️ Ear-Tag Overdue
+    </h3>
+    <div class="flex flex-wrap gap-2">
+      {% for calf in ear_tag_overdue %}
+      <a href="{% url 'livestock:animal_detail' pk=calf.pk %}"
+         class="inline-flex items-center gap-1.5 bg-orange-100 border border-orange-300 text-orange-800 text-xs font-medium px-3 py-1.5 rounded-full hover:bg-orange-200 transition-colors">
+        {{ calf.tag_number }} — {{ calf.age_display }} old
+        (due {{ calf.ear_tag_due_date|date:"d/m/Y" }})
+      </a>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+
+  {% if ear_tag_upcoming %}
+  <div class="rounded-2xl border border-blue-200 bg-blue-50 px-5 py-3">
+    <h3 class="font-semibold text-blue-800 text-sm mb-2">🗓️ Upcoming (next 7 days)</h3>
+    <div class="flex flex-wrap gap-2">
+      {% for calf in ear_tag_upcoming %}
+      <a href="{% url 'livestock:animal_detail' pk=calf.pk %}"
+         class="inline-flex items-center gap-1.5 bg-blue-100 text-blue-800 text-xs font-medium px-3 py-1.5 rounded-full hover:bg-blue-200 transition-colors">
+        {{ calf.tag_number }} — tag on {{ calf.ear_tag_due_date|date:"d/m/Y" }}
+        ({{ calf.ear_tag_days_remaining }} day{{ calf.ear_tag_days_remaining|pluralize }})
+      </a>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+
+</div>
+{% endif %}
