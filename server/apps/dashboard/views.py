@@ -146,9 +146,10 @@ class DashboardView(LoginRequiredMixin, TemplateView):
             .select_related('flock')
             .order_by('-eggs_collected')
         )
-        ctx['livestock_type_choices'] = AnimalType.choices
-        # Per-type counts as a dict for the template
-        ctx['livestock_counts'] = livestock_counts
+        ctx['livestock_by_type'] = [
+            (atype, label, livestock_counts.get(atype, 0))
+            for atype, label in AnimalType.choices
+        ]
 
         return ctx
 

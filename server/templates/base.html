@@ -48,7 +48,12 @@
       hx-boost="false">
 
   {% if user.is_authenticated %}
-  <div class="flex h-full" x-data="{ sidebarOpen: window.innerWidth >= 1024 }">
+  <div class="flex h-full"
+       x-data="{ sidebarOpen: window.innerWidth >= 1024, currentPath: window.location.pathname }"
+       x-init="
+         window.addEventListener('htmx:afterSwap', () => currentPath = window.location.pathname);
+         window.addEventListener('popstate', () => currentPath = window.location.pathname);
+       ">
 
     <!-- ── SIDEBAR ─────────────────────────────────────────────── -->
     <aside class="fixed inset-y-0 left-0 z-40 flex flex-col w-64
@@ -66,7 +71,7 @@
       </div>
 
       <!-- Nav -->
-      <nav class="sidebar-nav flex-1 overflow-y-auto px-3 py-4 space-y-0.5">
+      <nav class="sidebar-nav flex-1 overflow-y-auto px-3 py-4 space-y-0.5" hx-indicator="#page-indicator">
         {% url 'dashboard:dashboard' as dash_url %}
         {% url 'livestock:animal_list' as ls_url %}
         {% url 'production:milk_log' as milk_url %}
@@ -79,8 +84,12 @@
         {% url 'veterinary:visit_list' as vet_url %}
 
         <a href="{{ dash_url }}"
-           class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all duration-150
-                  {% if request.path == dash_url %}bg-white/20 text-white shadow-sm{% else %}text-green-200 hover:bg-white/10 hover:text-white{% endif %}">
+           hx-get="{{ dash_url }}"
+           hx-target="#main-content"
+           hx-select="#main-content"
+           hx-push-url="true"
+           class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all duration-150"
+           :class="currentPath === '{{ dash_url }}' ? 'bg-white/20 text-white shadow-sm' : 'text-green-200 hover:bg-white/10 hover:text-white'">
           <span class="w-5 text-center">📊</span> Dashboard
         </a>
 
@@ -92,23 +101,39 @@
         </div>
 
         <a href="{{ ls_url }}"
-           class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all duration-150
-                  {% if request.path|slice:':11' == '/livestock/' %}bg-white/20 text-white shadow-sm{% else %}text-green-200 hover:bg-white/10 hover:text-white{% endif %}">
+           hx-get="{{ ls_url }}"
+           hx-target="#main-content"
+           hx-select="#main-content"
+           hx-push-url="true"
+           class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all duration-150"
+           :class="currentPath.startsWith('{{ ls_url }}') ? 'bg-white/20 text-white shadow-sm' : 'text-green-200 hover:bg-white/10 hover:text-white'">
           <span class="w-5 text-center">🐄</span> Animals
         </a>
         <a href="{{ milk_url }}"
-           class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all duration-150
-                  {% if request.path == milk_url %}bg-white/20 text-white shadow-sm{% else %}text-green-200 hover:bg-white/10 hover:text-white{% endif %}">
+           hx-get="{{ milk_url }}"
+           hx-target="#main-content"
+           hx-select="#main-content"
+           hx-push-url="true"
+           class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all duration-150"
+           :class="currentPath === '{{ milk_url }}' ? 'bg-white/20 text-white shadow-sm' : 'text-green-200 hover:bg-white/10 hover:text-white'">
           <span class="w-5 text-center">🥛</span> Milk Log
         </a>
         <a href="{{ egg_url }}"
-           class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all duration-150
-                  {% if request.path == egg_url %}bg-white/20 text-white shadow-sm{% else %}text-green-200 hover:bg-white/10 hover:text-white{% endif %}">
+           hx-get="{{ egg_url }}"
+           hx-target="#main-content"
+           hx-select="#main-content"
+           hx-push-url="true"
+           class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all duration-150"
+           :class="currentPath === '{{ egg_url }}' ? 'bg-white/20 text-white shadow-sm' : 'text-green-200 hover:bg-white/10 hover:text-white'">
           <span class="w-5 text-center">🥚</span> Egg Log
         </a>
         <a href="{{ vet_url }}"
-           class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all duration-150
-                  {% if request.path|slice:':13' == '/veterinary/' %}bg-white/20 text-white shadow-sm{% else %}text-green-200 hover:bg-white/10 hover:text-white{% endif %}">
+           hx-get="{{ vet_url }}"
+           hx-target="#main-content"
+           hx-select="#main-content"
+           hx-push-url="true"
+           class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all duration-150"
+           :class="currentPath.startsWith('{{ vet_url }}') ? 'bg-white/20 text-white shadow-sm' : 'text-green-200 hover:bg-white/10 hover:text-white'">
           <span class="w-5 text-center">🏥</span> Vet Visits
         </a>
 
@@ -120,13 +145,21 @@
         </div>
 
         <a href="{{ feed_url }}"
-           class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all duration-150
-                  {% if request.path|slice:':6' == '/feed/' %}bg-white/20 text-white shadow-sm{% else %}text-green-200 hover:bg-white/10 hover:text-white{% endif %}">
+           hx-get="{{ feed_url }}"
+           hx-target="#main-content"
+           hx-select="#main-content"
+           hx-push-url="true"
+           class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all duration-150"
+           :class="currentPath.startsWith('{{ feed_url }}') ? 'bg-white/20 text-white shadow-sm' : 'text-green-200 hover:bg-white/10 hover:text-white'">
           <span class="w-5 text-center">🌽</span> Feed
         </a>
         <a href="{{ veg_url }}"
-           class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all duration-150
-                  {% if request.path|slice:':12' == '/vegetables/' %}bg-white/20 text-white shadow-sm{% else %}text-green-200 hover:bg-white/10 hover:text-white{% endif %}">
+           hx-get="{{ veg_url }}"
+           hx-target="#main-content"
+           hx-select="#main-content"
+           hx-push-url="true"
+           class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all duration-150"
+           :class="currentPath.startsWith('{{ veg_url }}') ? 'bg-white/20 text-white shadow-sm' : 'text-green-200 hover:bg-white/10 hover:text-white'">
           <span class="w-5 text-center">🥬</span> Vegetables
         </a>
 
@@ -138,18 +171,30 @@
         </div>
 
         <a href="{{ sales_url }}"
-           class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all duration-150
-                  {% if request.path|slice:':7' == '/sales/' %}bg-white/20 text-white shadow-sm{% else %}text-green-200 hover:bg-white/10 hover:text-white{% endif %}">
+           hx-get="{{ sales_url }}"
+           hx-target="#main-content"
+           hx-select="#main-content"
+           hx-push-url="true"
+           class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all duration-150"
+           :class="currentPath.startsWith('{{ sales_url }}') ? 'bg-white/20 text-white shadow-sm' : 'text-green-200 hover:bg-white/10 hover:text-white'">
           <span class="w-5 text-center">💰</span> Sales
         </a>
         <a href="{{ exp_url }}"
-           class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all duration-150
-                  {% if request.path|slice:':10' == '/expenses/' %}bg-white/20 text-white shadow-sm{% else %}text-green-200 hover:bg-white/10 hover:text-white{% endif %}">
+           hx-get="{{ exp_url }}"
+           hx-target="#main-content"
+           hx-select="#main-content"
+           hx-push-url="true"
+           class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all duration-150"
+           :class="currentPath.startsWith('{{ exp_url }}') ? 'bg-white/20 text-white shadow-sm' : 'text-green-200 hover:bg-white/10 hover:text-white'">
           <span class="w-5 text-center">📑</span> Expenses
         </a>
         <a href="{{ staff_url }}"
-           class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all duration-150
-                  {% if request.path|slice:':7' == '/staff/' %}bg-white/20 text-white shadow-sm{% else %}text-green-200 hover:bg-white/10 hover:text-white{% endif %}">
+           hx-get="{{ staff_url }}"
+           hx-target="#main-content"
+           hx-select="#main-content"
+           hx-push-url="true"
+           class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all duration-150"
+           :class="currentPath.startsWith('{{ staff_url }}') ? 'bg-white/20 text-white shadow-sm' : 'text-green-200 hover:bg-white/10 hover:text-white'">
           <span class="w-5 text-center">👨‍🌾</span> Staff
         </a>
       </nav>
@@ -182,12 +227,12 @@
         <h1 class="flex-1 text-base font-semibold text-gray-800 truncate">{% block page_title %}{% endblock %}</h1>
 
         <!-- HTMX loading indicator -->
-        <span class="htmx-indicator flex items-center gap-1.5 text-xs text-green-700 font-medium">
+        <span id="page-indicator" class="htmx-indicator flex items-center gap-1.5 text-xs text-green-700 font-medium">
           <svg class="animate-spin h-3.5 w-3.5" fill="none" viewBox="0 0 24 24">
             <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/>
             <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"/>
           </svg>
-          Saving…
+          Loading…
         </span>
 
         {% block header_actions %}{% endblock %}
